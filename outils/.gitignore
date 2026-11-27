@@ -1,4 +1,0 @@
-# Environnement Python et modèles téléchargés (~2 Go) : recréés automatiquement
-.venv/
-.cache/modeles/
-__pycache__/
