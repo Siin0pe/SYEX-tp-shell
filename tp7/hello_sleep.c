@@ -1,5 +1,5 @@
 // usage    : hello_sleep
-// fonction : exercice 7 Q1. Écrit "hello\n" avec deux threads, synchronisés
+// fonction : exercice 3 Q1. Écrit "hello\n" avec deux threads, synchronisés
 //            par des sleep : le thread 1 écrit 'h' puis, 2 s plus tard,
 //            'o' ; le thread 2 écrit "ell" au bout d'1 s ; main écrit le
 //            '\n' final après la fin des deux threads.

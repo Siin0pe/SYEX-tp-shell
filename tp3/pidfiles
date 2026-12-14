@@ -39,7 +39,11 @@ tmp=/tmp/pidfiles.$$
 
 # a. Pour chaque fichier régulier, écrit une ligne "propriétaire taille"
 #    (stat -c '%U %s'). Les erreurs de find (droits) vont à la poubelle.
-find "$dir" -type f -exec stat -c '%U %s' {} \; > "$tmp" 2> /dev/null
+#    -type f : fichiers réguliers seulement. find descend dans toute
+#    l'arborescence ; ajouter -maxdepth 1 pour se limiter à dir lui-même.
+#    "{} +" : find passe plusieurs fichiers à chaque stat (moins de
+#    processus que "{} \;", qui lance un stat par fichier).
+find "$dir" -type f -exec stat -c '%U %s' {} + > "$tmp" 2> /dev/null
 
 # b. Liste des utilisateurs sans doublon : 1re colonne (séparateur ' '),
 #    puis tri avec suppression des doublons (sort -u).

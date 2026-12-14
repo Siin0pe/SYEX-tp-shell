@@ -1,5 +1,5 @@
 // usage    : minishell
-// fonction : exercice 10. Mini shell qui lit une commande par ligne sur
+// fonction : exercice 5. Mini shell qui lit une commande par ligne sur
 //            l'entrée standard (commandes SANS arguments) et gère :
 //              cmd     lance cmd en avant-plan et attend sa fin    (Q1)
 //              exit    termine minishell (comme la fin de fichier)  (Q1)
@@ -72,7 +72,7 @@ void child(const char* cmd, int bg, const char* in, const char* out)
     signal(SIGTTOU, SIG_DFL);
     signal(SIGTSTP, SIG_DFL);   // (exec le ferait aussi, cf. on_tstp)
 
-    // Q3 : redirections, exactement comme lire3a.c au TP3
+    // Q3 : redirections, exactement comme lire3a.c au TP4
     if (in != NULL) {
         int fd = open(in, O_RDONLY);
         if (fd == -1) { fprintf(stderr, "minishell: %s: %s\n", in, strerror(errno)); exit(1); }
@@ -186,7 +186,7 @@ void run_pipe(const char* cmd1, const char* cmd2)
         child(cmd2, 0, NULL, redir_out);
     }
 
-    // Le père DOIT fermer les deux extrémités (TP4, exercice 2) :
+    // Le père DOIT fermer les deux extrémités (TP6, exercice 1) :
     // - s'il gardait p[1], cmd2 ne verrait jamais la fin du pipe ;
     // - s'il gardait p[0], cmd1 n'aurait jamais SIGPIPE quand cmd2 s'arrête
     //   (« |top » puis « head » ne se terminerait pas).

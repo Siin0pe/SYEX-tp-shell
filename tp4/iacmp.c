@@ -1,6 +1,6 @@
 // usage    : iacmp s1 s2 ... sn
 // fonction : wrapper de /pub/FISE_OSSE11/shell/iacmp/iacmp (version C de
-//            l'exercice 2 du TP2) : configure l'environnement puis se
+//            l'exercice 2 du TP3) : configure l'environnement puis se
 //            remplace par iacmp en lui transmettant ses arguments.
 //   statut : celui de iacmp, ou 1 si execv échoue
 //

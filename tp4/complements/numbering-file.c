@@ -1,6 +1,6 @@
 // usage    : numbering-file f
 // fonction : comme numbering, mais lit le fichier f au lieu de stdin
-//            (exercice 3, question 2). Flux libc uniquement.
+//            (ancien TP3, exercice 3, question 2 ; examen 2023-2024). Flux libc uniquement.
 //   statut 0 : succès
 //   statut 1 : mauvais usage, f impossible à ouvrir, ou erreur de lecture
 //

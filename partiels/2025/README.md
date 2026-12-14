@@ -5,7 +5,7 @@ Sujet : `../sujets/OSSE11-Sujet.pdf` (les pages paires du PDF sont blanches). Du
 | Exercice | Fichier(s) | Rôle |
 |---|---|---|
 | 2 | `count_by_pattern.sh` | nombre de fichiers par motif |
-| 3 | `../../tp3/check_parentheses.c` `../../tp3/check_parentheses2.c` | même exercice que le TP3 (exercice 7) |
+| 3 | `../../tp4/check_parentheses.c` `../../tp4/check_parentheses2.c` | même exercice que le TP4 (exercice 7) |
 | 4 | `tester.c` | questions 4.1 à 4.3 (squelette complété) |
 | 4 | `tester2.c` | questions 4.4 à 4.6 (waitpid, pipe, échec de `execl`) |
 
@@ -79,7 +79,7 @@ Test : avec `x.c a/y.c a/z.h b/Makefile Makefile` :
 
 ## Exercice 3 : `check_parentheses` (flux libc)
 
-C'est l'exercice 7 du TP3 : le code commenté est dans `tp3/check_parentheses.c` (Q3.1) et `tp3/check_parentheses2.c` (Q3.2 à Q3.4).
+C'est l'exercice 7 du TP4 : le code commenté est dans `tp4/check_parentheses.c` (Q3.1) et `tp4/check_parentheses2.c` (Q3.2 à Q3.4).
 
 **3.1** Compteur `cpt` initialisé à 0 et lecture caractère par caractère avec `fread(&c, 1, 1, f) == 1` : `(` fait `cpt++`, `)` fait `cpt--`. Si `cpt < 0`, on affiche `error: ')' is unexpected` et on quitte. À la fin, on vérifie `feof(f)` (sinon c'est une erreur de lecture). Si `cpt > 0`, on affiche `error: '(' is unmatched`.
 

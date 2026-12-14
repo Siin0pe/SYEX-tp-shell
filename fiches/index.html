@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiches OSSE11</title>
+<meta name="claude:search" content="Fiches de révision du cours shell et système d'exploitation, pensées pour être lues sur téléphone : 18 étapes dans l'ordre du cours (redirections, scripts sh, find, sed, flux noyau et libc, exec, dup2, fork, wait, signaux, pipes, threads). Chaque exemple de code est court, entièrement visible et expliqué en une phrase, avec son résultat. Une barre en haut indique l'étape en cours et permet de reprendre la lecture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141110,#f3eeeb);--mut:light-dark(#6a625d,#a99f99);--acc:#ff4a1c;--code:light-dark(#f5f1ee,#1e1815);--line:light-dark(#ebe5e1,#3a302b);--hl:light-dark(#fff1ec,#2a1610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:56px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:720px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left,0px)) 0 max(18px,env(safe-area-inset-right,0px))}
+h1,h2,.num{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,9vw,56px);margin:28px 0 14px}
+h2{font-size:clamp(30px,7.5vw,42px)}
+h3{font-size:18px;line-height:1.3;margin:0 0 4px}
+p{margin:0 0 12px}
+code{font:15px/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--code);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{margin:10px 0 0;padding:12px 12px 12px 14px;background:var(--code);border-radius:8px;border-left:3px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace}
+pre code{font:inherit;background:none;padding:0}
+.cm{color:var(--mut);font-style:italic}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .w{display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px}
+.top b{color:var(--acc);font-family:"Sofia Sans Condensed",sans-serif;font-size:20px}
+#cur{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:3px;background:var(--acc);width:0;transition:width .2s}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+.hero svg{width:100%;height:auto;display:block;margin:6px 0 18px}
+.intro{color:var(--mut)}
+#resume{display:none;margin:4px 0 18px;font:600 16px "Instrument Sans",sans-serif;min-height:48px;width:100%;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer}
+#resume:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+ol.plan{padding:0;margin:0 0 28px;list-style:none;border-top:1px solid var(--line)}
+ol.plan a{display:flex;gap:12px;align-items:baseline;padding:11px 2px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:44px}
+ol.plan a:focus-visible{outline:2px solid var(--acc)}
+ol.plan span{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;color:var(--acc);font-size:20px;width:30px;flex:none}
+.part{background:var(--acc);color:#fff;padding:34px 0 30px;margin-top:20px}
+.part h2{font-size:clamp(34px,9vw,52px)}
+.part p{margin:8px 0 0}
+section.step{padding:34px 0 10px;border-top:1px solid var(--line)}
+.head{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.num{font-size:54px;color:var(--acc);flex:none;line-height:.9}
+.keys{margin:0 0 6px;padding:0;list-style:none}
+.keys li{padding-left:18px;position:relative;margin-bottom:6px}
+.keys li::before{content:"";position:absolute;left:2px;top:.6em;width:8px;height:8px;background:var(--acc)}
+.ex{margin:26px 0 0}
+.ex h3 i{font-style:normal;color:var(--acc);margin-right:6px}
+.ex>p{margin:0;color:var(--ink)}
+.out{margin-top:8px;font-size:15px;color:var(--mut)}
+.out code{color:var(--ink)}
+.trap{background:var(--hl);border-left:4px solid var(--acc);padding:12px 14px;margin:26px 0 0;border-radius:0 8px 8px 0}
+.trap b{color:var(--acc)}
+.trap ul{margin:6px 0 0;padding-left:18px}
+.trap li{margin-bottom:6px}
+.reuse{margin:22px 0 8px;font-size:15px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.tw{overflow-x:auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut)}.stack td:empty{display:none}}
+footer{color:var(--mut);font-size:15px;padding:30px 0 60px;border-top:1px solid var(--line);margin-top:30px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="top"><div class="w"><b id="curn">OSSE11</b><span id="cur">Fiches de révision</span></div><div class="bar" id="bar"></div></div>
+
+<div class="w">
+<h1>OSSE11, étape par étape</h1>
+<p class="intro">18 étapes dans l'ordre du cours, du shell aux threads. Chaque exemple fait une seule chose : lis la phrase, lis le code, regarde le résultat. Les encadrés rouges sont les pièges d'examen.</p>
+<button id="resume" type="button">Reprendre</button>
+
+<div class="hero" aria-label="Schéma de cmd1 | cmd2">
+<svg viewBox="0 0 360 300" role="img">
+  <title>cmd1 | cmd2 : deux processus reliés par un pipe</title>
+  <rect x="80" y="4" width="200" height="48" rx="8" fill="var(--code)" stroke="var(--ink)" stroke-width="2"/>
+  <text x="180" y="26" text-anchor="middle" font-family="Sofia Sans Condensed,sans-serif" font-weight="800" font-size="20" fill="var(--ink)">shell (père)</text>
+  <text x="180" y="43" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--mut)">pipe, fork ×2, close, wait</text>
+  <path d="M120 52 L70 92 M240 52 L290 92" stroke="var(--ink)" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+  <g font-family="JetBrains Mono,monospace" font-size="12">
+    <rect x="4" y="92" width="134" height="128" rx="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+    <text x="71" y="116" text-anchor="middle" font-family="Sofia Sans Condensed,sans-serif" font-weight="800" font-size="20" fill="var(--ink)">cmd1</text>
+    <rect x="14" y="128" width="114" height="24" fill="var(--code)"/><text x="20" y="145" fill="var(--ink)">0 terminal</text>
+    <rect x="14" y="156" width="114" height="24" fill="var(--acc)"/><text x="20" y="173" fill="#fff">1 → p[1]</text>
+    <rect x="14" y="184" width="114" height="24" fill="var(--code)"/><text x="20" y="201" fill="var(--ink)">2 terminal</text>
+    <rect x="222" y="92" width="134" height="128" rx="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+    <text x="289" y="116" text-anchor="middle" font-family="Sofia Sans Condensed,sans-serif" font-weight="800" font-size="20" fill="var(--ink)">cmd2</text>
+    <rect x="232" y="128" width="114" height="24" fill="var(--acc)"/><text x="238" y="145" fill="#fff">0 ← p[0]</text>
+    <rect x="232" y="156" width="114" height="24" fill="var(--code)"/><text x="238" y="173" fill="var(--ink)">1 terminal</text>
+    <rect x="232" y="184" width="114" height="24" fill="var(--code)"/><text x="238" y="201" fill="var(--ink)">2 terminal</text>
+  </g>
+  <path d="M128 168 C 180 168, 180 140, 232 140" stroke="var(--acc)" stroke-width="9" fill="none" opacity=".3" stroke-linecap="round"/>
+  <path d="M128 168 C 180 168, 180 140, 232 140" stroke="var(--acc)" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs>
+  <text x="180" y="132" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="var(--acc)">pipe</text>
+  <text x="4" y="250" font-family="Instrument Sans,sans-serif" font-size="14" fill="var(--ink)">dup2(p[1], 1) dans cmd1, dup2(p[0], 0) dans cmd2,</text>
+  <text x="4" y="272" font-family="Instrument Sans,sans-serif" font-size="14" fill="var(--acc)" font-weight="600">puis chacun ferme p[0] et p[1], père compris.</text>
+  <text x="4" y="294" font-family="Instrument Sans,sans-serif" font-size="13" fill="var(--mut)">C'est le résumé de toute la partie C (étapes 13 et 16).</text>
+</svg>
+</div>
+
+<ol class="plan" id="plan"></ol>
+</div>
+
+<main>
+
+<div class="part"><div class="w"><h2>Partie 1 : le shell</h2><p>Étapes 1 à 8. TP1, TP2, TP3, TP Révisions.</p></div></div>
+
+<section class="step" id="s1" data-t="Fichiers et dossiers"><div class="w">
+<div class="head"><span class="num">1</span><h2>Fichiers et dossiers</h2></div>
+<ul class="keys"><li><code>.</code> = dossier courant, <code>..</code> = parent, <code>~</code> = ton HOME</li><li>Un nom qui commence par <code>.</code> est caché</li></ul>
+
+<div class="ex"><h3><i>1.1</i>Se déplacer, voir où on est</h3>
+<p><code>cd</code> sans argument ramène au HOME.</p>
+<script type="text/x-sh">pwd
+cd /tmp
+cd ..
+cd
+cd -
+# cd - : revient au dossier précédent</script></div>
+
+<div class="ex"><h3><i>1.2</i>Lister</h3>
+<p>Les options se combinent : <code>-la</code> = <code>-l -a</code>.</p>
+<script type="text/x-sh">ls -l
+# détails : droits, taille, date
+ls -a
+# aussi les fichiers cachés
+ls -ltr
+# par date, le plus récent en bas</script></div>
+
+<div class="ex"><h3><i>1.3</i>Créer, copier, déplacer, supprimer</h3>
+<p><code>-p</code> crée aussi les dossiers parents, <code>-r</code> agit sur tout un dossier.</p>
+<script type="text/x-sh">mkdir -p OSSE11/tp1
+cp f.txt copie.txt
+cp -r src/ sauvegarde/
+mv f.txt OSSE11/
+mv vieux.txt neuf.txt
+rm f.txt
+rm -r dossier/</script></div>
+
+<div class="ex"><h3><i>1.4</i>Droits</h3>
+<p>Trois groupes rwx : propriétaire, groupe, autres. En chiffres : r=4, w=2, x=1.</p>
+<script type="text/x-sh">chmod +x script.sh
+chmod 644 f.txt
+# rw- r-- r--
+chmod 755 script.sh
+# rwx r-x r-x</script></div>
+
+<div class="ex"><h3><i>1.5</i>Trouver de l'aide</h3>
+<script type="text/x-sh">man ls
+# / pour chercher, q pour quitter
+man 2 write
+# section 2 : appels système (C)
+man 3 printf
+# section 3 : fonctions libc
+ls --help</script></div>
+<p class="reuse">Réutiliser : tp1/README.md (ex 1 à 4).</p>
+</div></section>
+
+<section class="step" id="s2" data-t="Redirections et pipes"><div class="w">
+<div class="head"><span class="num">2</span><h2>Redirections et pipes</h2></div>
+<ul class="keys"><li>Chaque processus a 3 flux : 0 entrée, 1 sortie, 2 erreur</li><li>Le shell ouvre les redirections <b>avant</b> de lancer la commande</li><li>Elles se lisent de gauche à droite</li></ul>
+
+<div class="ex"><h3><i>2.1</i>Envoyer la sortie dans un fichier</h3>
+<p><code>&gt;</code> crée le fichier ou le <b>vide</b>. <code>&gt;&gt;</code> ajoute à la fin.</p>
+<script type="text/x-sh">ls > liste.txt
+date >> liste.txt</script></div>
+
+<div class="ex"><h3><i>2.2</i>Lire l'entrée depuis un fichier</h3>
+<p>Avec <code>&lt;</code>, c'est le shell qui ouvre le fichier : la commande ne connaît pas son nom.</p>
+<script type="text/x-sh">wc -l < liste.txt
+wc -l liste.txt</script>
+<p class="out">Résultat : <code>12</code> puis <code>12 liste.txt</code></p></div>
+
+<div class="ex"><h3><i>2.3</i>Les erreurs</h3>
+<p><code>2&gt;</code> redirige le flux 2. <code>/dev/null</code> avale tout.</p>
+<script type="text/x-sh">find / -name x 2> /dev/null
+cmd > out.txt 2>&1
+# sortie ET erreurs dans out.txt</script></div>
+
+<div class="ex"><h3><i>2.4</i>L'ordre compte</h3>
+<p><code>2&gt;&amp;1</code> veut dire « 2 va là où 1 va <b>maintenant</b> ».</p>
+<script type="text/x-sh">cmd 2>&1 > out.txt
+# erreurs à l'écran : 2 a copié
+# 1 quand c'était encore l'écran</script></div>
+
+<div class="ex"><h3><i>2.5</i>Écrire un message d'erreur</h3>
+<p><code>&gt;&amp;2</code> envoie la sortie de echo sur le flux d'erreur.</p>
+<script type="text/x-sh">echo "error: fichier absent" >&2</script></div>
+
+<div class="ex"><h3><i>2.6</i>Enchaîner avec un pipe</h3>
+<p>La sortie de la commande de gauche devient l'entrée de celle de droite.</p>
+<script type="text/x-sh">cat /etc/passwd | wc -l
+ls -l | sort -k5,5n | tail -n 3
+# les 3 plus gros fichiers</script></div>
+
+<div class="ex"><h3><i>2.7</i>Regrouper, sous-shell, substitution</h3>
+<script type="text/x-sh">{ echo a ; echo b ; } > f
+# les deux lignes dans f
+( cd /tmp ; ls )
+# le cd ne dure que dans ( )
+echo "Nous sommes le $(date)"
+# $( ) remplacé par la sortie</script></div>
+
+<div class="trap"><b>Piège d'examen.</b> <code>sed 's/x//g' f.txt &gt; f.txt</code> donne un fichier <b>vide</b> : le shell tronque <code>f.txt</code> avant que sed ne l'ouvre. Il faut <code>sed -i ...</code> ou passer par un fichier temporaire puis <code>mv</code>.</div>
+<p class="reuse">Réutiliser : tp1/README.md ex 3, tp4/sed_x.c.</p>
+</div></section>
+
+<section class="step" id="s3" data-t="Variables et guillemets"><div class="w">
+<div class="head"><span class="num">3</span><h2>Variables et guillemets</h2></div>
+<ul class="keys"><li>Pas d'espace autour du <code>=</code></li><li>À l'usage, toujours <code>"$var"</code> entre guillemets doubles</li></ul>
+
+<div class="ex"><h3><i>3.1</i>Affecter et lire</h3>
+<script type="text/x-sh">nom="Alice B"
+echo "$nom"
+echo "${nom}_2"</script>
+<p class="out">Résultat : <code>Alice B</code> puis <code>Alice B_2</code></p></div>
+
+<div class="ex"><h3><i>3.2</i>Simples ou doubles guillemets</h3>
+<p>Les simples bloquent tout remplacement, les doubles laissent passer <code>$</code>.</p>
+<script type="text/x-sh">echo '$nom'
+echo "$nom"</script>
+<p class="out">Résultat : <code>$nom</code> puis <code>Alice B</code></p></div>
+
+<div class="ex"><h3><i>3.3</i>Calculer</h3>
+<p><code>$(( ))</code> fait de l'arithmétique entière, <code>$( )</code> lance une commande.</p>
+<script type="text/x-sh">i=3
+i=$((i + 1))
+n=$(wc -l < f.txt)
+echo $((n / 2))</script></div>
+
+<div class="ex"><h3><i>3.4</i>Variables d'environnement</h3>
+<p><code>export</code> transmet la variable aux programmes lancés ensuite.</p>
+<script type="text/x-sh">export PATH="$PATH:$HOME/bin"
+echo "$HOME"
+LANG=C sort f.txt
+# LANG=C seulement pour ce sort</script></div>
+
+<div class="ex"><h3><i>3.5</i>Les variables spéciales</h3>
+<script type="text/x-sh">$0    # nom du script
+$1    # premier argument
+$#    # nombre d'arguments
+"$@"  # tous les arguments, intacts
+$?    # statut de la dernière commande
+$$    # PID du shell
+$!    # PID du dernier lancé avec &</script></div>
+
+<div class="trap"><b>Pièges.</b>
+<ul><li><code>nom = x</code> lance la commande <code>nom</code>. <code>$nom=x</code> aussi est faux.</li>
+<li><code>$@</code> sans guillemets coupe <code>'chat roux'</code> en deux mots.</li>
+<li><code>~</code> entre guillemets reste un <code>~</code> : écrire <code>$HOME</code>.</li></ul></div>
+</div></section>
+
+<section class="step" id="s4" data-t="Traiter du texte"><div class="w">
+<div class="head"><span class="num">4</span><h2>Traiter du texte</h2></div>
+<ul class="keys"><li>Chaque commande lit un fichier ou son entrée, et écrit sur sa sortie</li><li>On les enchaîne avec <code>|</code></li></ul>
+
+<div class="ex"><h3><i>4.1</i>Compter, taille</h3>
+<p><code>wc -c</code> compte les octets, <code>wc -m</code> les caractères (différent avec des accents).</p>
+<script type="text/x-sh">wc -l f.txt
+wc -c f.txt
+wc -m f.txt
+stat -c '%s' f.txt
+# taille en octets seule
+stat -c '%U %n' f.txt
+# propriétaire et nom</script></div>
+
+<div class="ex"><h3><i>4.2</i>Trier</h3>
+<script type="text/x-sh">sort f.txt
+sort -n f.txt
+# comme des nombres
+sort -rn f.txt
+# décroissant
+sort -t: -k3,3n /etc/passwd
+# séparateur :, sur le champ 3</script></div>
+
+<div class="ex"><h3><i>4.3</i>Doublons</h3>
+<p><code>uniq</code> ne voit que les doublons <b>côte à côte</b> : toujours trier avant.</p>
+<script type="text/x-sh">sort f.txt | uniq
+sort f.txt | uniq -c
+# chaque ligne avec son nombre
+sort -u f.txt</script></div>
+
+<div class="ex"><h3><i>4.4</i>Couper des colonnes</h3>
+<p><code>-d</code> donne le séparateur, <code>-f</code> les champs. Le <code>;</code> doit être entre quotes.</p>
+<script type="text/x-sh">cut -d: -f1 /etc/passwd
+cut -d ';' -f 3 notes.csv
+cut -c1-5 f.txt
+# caractères 1 à 5</script></div>
+
+<div class="ex"><h3><i>4.5</i>Début et fin</h3>
+<script type="text/x-sh">head -n 10 f.txt
+tail -n 3 f.txt
+tail -n +2 f.txt
+# tout sauf la 1re ligne
+head -n 5 f.txt | tail -n 1
+# seulement la 5e ligne</script></div>
+
+<div class="ex"><h3><i>4.6</i>grep : chercher des lignes</h3>
+<script type="text/x-sh">grep 'main' f.c
+grep -v '^$' f.txt
+# lignes NON vides
+grep -c 'math' f.html
+# NOMBRE de lignes trouvées
+grep -w 'TODO' f.txt
+# mot entier
+grep -F 'a.b' f.txt
+# texte exact, . n'est pas joker
+grep -r -l 2025 /tmp
+# noms des fichiers qui contiennent 2025</script></div>
+
+<div class="ex"><h3><i>4.7</i>grep comme condition</h3>
+<p><code>-q</code> n'affiche rien : seul le statut compte (0 = trouvé).</p>
+<script type="text/x-sh">if grep -q TODO f.txt ; then
+    echo "TODO trouvé" >&2
+fi</script></div>
+
+<div class="ex"><h3><i>4.8</i>sed : remplacer</h3>
+<p><code>s/avant/après/</code> remplace la 1re occurrence de chaque ligne, <code>g</code> toutes. Sans <code>-i</code>, le fichier ne change pas.</p>
+<script type="text/x-sh">sed 's/Bob/Alice/' f.txt
+sed 's/Bob/Alice/g' f.txt
+sed -i 's/Bob/Alice/g' f.txt</script></div>
+
+<div class="ex"><h3><i>4.9</i>sed : choisir des lignes</h3>
+<script type="text/x-sh">sed -n '2,4p' f.txt
+# -n : rien par défaut, p : afficher
+sed '/^#/d' f.txt
+# supprime les lignes en #
+sed 's/\(.*\)@\(.*\)/\2 \1/' mails
+# groupes \( \), réutilisés par \1 \2</script>
+<p class="out">Exemple : <code>bob@ici</code> devient <code>ici bob</code></p></div>
+
+<div class="ex"><h3><i>4.10</i>tr : caractère par caractère</h3>
+<script type="text/x-sh">tr 'a-z' 'A-Z' < f.txt
+tr -d '\r' < win.txt
+# enlève les \r de Windows
+tr -s ' ' < f.txt
+# espaces répétés -> un seul</script></div>
+
+<div class="ex"><h3><i>4.11</i>Tout ensemble</h3>
+<p>Les shells les plus utilisés, du plus au moins fréquent.</p>
+<script type="text/x-sh">cut -d: -f7 /etc/passwd \
+  | sort | uniq -c | sort -rn</script></div>
+<p class="reuse">Réutiliser : tp2/README.md (ex 1 à 3), partiels/cheatsheet_commandes.md.</p>
+</div></section>
+
+<section class="step" id="s5" data-t="find et tar"><div class="w">
+<div class="head"><span class="num">5</span><h2>find et tar</h2></div>
+<ul class="keys"><li>find parcourt tout l'arbre, sous-dossiers compris</li><li>Le motif de <code>-name</code> va <b>entre quotes</b> : c'est find qui doit le lire, pas le shell</li></ul>
+
+<div class="ex"><h3><i>5.1</i>Par nom et par type</h3>
+<script type="text/x-sh">find . -name '*.c'
+find . -type f
+# fichiers réguliers
+find . -type d
+# dossiers
+find . -maxdepth 1 -type f
+# sans descendre</script></div>
+
+<div class="ex"><h3><i>5.2</i>Par propriétaire, taille, date</h3>
+<script type="text/x-sh">find /pub -type f -user marie
+find . -size +1M
+find . -mtime -7
+# modifiés depuis moins de 7 jours</script></div>
+
+<div class="ex"><h3><i>5.3</i>Agir sur ce qu'on trouve</h3>
+<p><code>{}</code> est remplacé par le chemin. <code>\;</code> lance une commande par fichier, <code>+</code> en regroupe plusieurs.</p>
+<script type="text/x-sh">find . -name '*.old' -delete
+find . -name '*.c' \
+  -exec grep -l main {} +
+find . -type f \
+  -exec stat -c '%s %n' {} \; | sort -n</script></div>
+
+<div class="ex"><h3><i>5.4</i>Archives tar</h3>
+<p>c créer, t lister, x extraire, z compresser, f le fichier qui suit.</p>
+<script type="text/x-sh">tar czf a.tgz dossier/
+tar tzf a.tgz
+tar xzf a.tgz
+tar xzf a.tgz -C /tmp</script></div>
+<p class="reuse">Réutiliser : tp2/README.md ex 4 à 6, revisions/README.md ex 2.</p>
+</div></section>
+
+<section class="step" id="s6" data-t="Avant-plan, arrière-plan"><div class="w">
+<div class="head"><span class="num">6</span><h2>Avant-plan, arrière-plan</h2></div>
+<ul class="keys"><li>Le terminal envoie ses signaux au processus en <b>avant-plan</b></li><li><code>&amp;</code> rend tout de suite la main</li></ul>
+
+<div class="ex"><h3><i>6.1</i>Gérer les jobs</h3>
+<script type="text/x-sh">xclock &
+jobs
+fg %1
+# ramène au premier plan
+bg %1
+# relance en arrière-plan
+kill %1
+# envoie SIGTERM</script></div>
+
+<div class="ex"><h3><i>6.2</i>Les touches</h3>
+<script type="text/x-sh">CTRL-C   SIGINT : termine
+CTRL-Z   SIGTSTP : suspend
+CTRL-D   fin de l'entrée (pas un signal)
+CTRL-S   gèle l'affichage
+CTRL-Q   le dégèle</script></div>
+
+<div class="ex"><h3><i>6.3</i>Envoyer un signal</h3>
+<script type="text/x-sh">kill 4242
+# SIGTERM, peut être attrapé
+kill -9 4242
+# SIGKILL, impossible à attraper
+kill -STOP 4242
+kill -CONT 4242</script></div>
+<p class="reuse">Réutiliser : tp1/README.md ex 5, tp5/README.md ex 3.</p>
+</div></section>
+
+<section class="step" id="s7" data-t="Écrire un script"><div class="w">
+<div class="head"><span class="num">7</span><h2>Écrire un script</h2></div>
+<ul class="keys"><li>Vrai = statut <b>0</b>, faux = tout le reste</li><li><code>[</code> est une commande : espaces obligatoires autour</li><li>Nombres : <code>-eq -ne -lt -le -gt -ge</code>. Texte : <code>= != -z -n</code></li><li>Fichiers : <code>-e</code> existe, <code>-f</code> fichier, <code>-d</code> dossier</li></ul>
+
+<div class="ex"><h3><i>7.1</i>Le squelette de tout script</h3>
+<p>Vérifier les arguments, message sur l'erreur, sortir avec un code non nul.</p>
+<script type="text/x-sh">#!/bin/sh
+if [ $# -lt 1 ] ; then
+    echo "usage: $0 file..." >&2
+    exit 1
+fi
+for f in "$@" ; do
+    echo "$f"
+done</script></div>
+
+<div class="ex"><h3><i>7.2</i>if et elif</h3>
+<script type="text/x-sh">if [ -d "$1" ] ; then
+    echo "dossier"
+elif [ -f "$1" ] ; then
+    echo "fichier"
+else
+    echo "absent" >&2
+    exit 1
+fi</script></div>
+
+<div class="ex"><h3><i>7.3</i>Tester une commande</h3>
+<p>Pas de <code>[ ]</code> : <code>if</code> teste directement le statut de la commande.</p>
+<script type="text/x-sh">if grep -q TODO f.txt ; then
+    echo "reste du travail"
+fi
+if ! cmp -s a b ; then
+    echo "a et b diffèrent"
+fi</script></div>
+
+<div class="ex"><h3><i>7.4</i>Combiner des tests</h3>
+<script type="text/x-sh">[ -f "$f" ] && echo "existe"
+[ -r "$f" ] || exit 1
+if [ "$a" = "x" ] && [ $n -gt 0 ]
+then echo ok ; fi</script></div>
+
+<div class="ex"><h3><i>7.5</i>Boucle for</h3>
+<script type="text/x-sh">for i in 1 2 3 ; do
+    echo "$i"
+done
+for f in *.c ; do
+    echo "$f"
+done</script></div>
+
+<div class="ex"><h3><i>7.6</i>Boucle while avec compteur</h3>
+<script type="text/x-sh">i=1
+while [ $i -le 9 ] ; do
+    echo $i
+    i=$((i + 1))
+done</script></div>
+
+<div class="ex"><h3><i>7.7</i>Lire un fichier ligne par ligne</h3>
+<p><code>IFS=</code> garde les espaces du début, <code>-r</code> garde les <code>\</code>.</p>
+<script type="text/x-sh">while IFS= read -r ligne ; do
+    echo "> $ligne"
+done < f.txt</script></div>
+
+<div class="ex"><h3><i>7.8</i>shift et set</h3>
+<p><code>shift</code> retire <code>$1</code> : les autres arguments avancent d'un cran.</p>
+<script type="text/x-sh">dir="$1"
+shift
+# "$@" = les arguments après dir
+set -- a b c
+echo $#
+# 3</script></div>
+
+<div class="ex"><h3><i>7.9</i>case</h3>
+<p>Comparer une valeur à des motifs. <code>|</code> = ou, <code>*</code> = tout le reste.</p>
+<script type="text/x-sh">case "$1" in
+    start|stop) echo "commande" ;;
+    *.txt)      echo "texte" ;;
+    *)          echo "?" >&2
+                exit 2 ;;
+esac</script></div>
+
+<div class="ex"><h3><i>7.10</i>Fonctions</h3>
+<p>Ses arguments sont <code>$1</code>, <code>$2</code>… Son statut est celui de la dernière commande, ou de <code>return</code>.</p>
+<script type="text/x-sh">is_cmd() {
+    case "$1" in
+        start|stop) return 0 ;;
+        *)          return 1 ;;
+    esac
+}
+if is_cmd "$1" ; then
+    echo "oui"
+fi</script></div>
+
+<div class="ex"><h3><i>7.11</i>Wrapper et source</h3>
+<p><code>exec</code> remplace le shell par la commande : son statut devient celui du script.</p>
+<script type="text/x-sh">#!/bin/sh
+export IacmpDir=/pub/FISE_OSSE11/shell/iacmp
+exec "$IacmpDir/iacmp" "$@"</script>
+<script type="text/x-sh">. ./util.sh
+# exécute util.sh dans CE shell :
+# ses fonctions restent définies</script></div>
+<p class="reuse">Réutiliser : tp3/ (tous les scripts commentés), revisions/my_service.sh.</p>
+</div></section>
+
+<section class="step" id="s8" data-t="Corriger un script (examen)"><div class="w">
+<div class="head"><span class="num">8</span><h2>Corriger un script : les erreurs classiques</h2></div>
+<p>L'exercice « cette commande contient des erreurs » tombe chaque année. Voici les fautes qui reviennent, avec la correction.</p>
+
+<div class="ex"><h3><i>8.1</i>Comparaison avec &lt;</h3>
+<p><code>&lt;</code> est une redirection : il lit le fichier <code>2</code>.</p>
+<script type="text/x-sh"># faux
+[ $# < 2 ]
+# juste
+[ $# -lt 2 ]</script></div>
+
+<div class="ex"><h3><i>8.2</i>Message vers l'erreur</h3>
+<p><code>2&gt;&amp;1</code> envoie l'erreur vers la sortie : l'inverse de ce qu'on veut.</p>
+<script type="text/x-sh"># faux
+echo 2>&1 "usage: ..."
+# juste
+echo "usage: ..." >&2
+exit 1</script></div>
+
+<div class="ex"><h3><i>8.3</i>Affectation</h3>
+<script type="text/x-sh"># faux
+$dir = "$1"
+# juste
+dir="$1"</script></div>
+
+<div class="ex"><h3><i>8.4</i>Commande dans [ ]</h3>
+<script type="text/x-sh"># faux
+if [ grep -q x f ] then ...
+# juste
+if grep -q x f ; then ...</script></div>
+
+<div class="ex"><h3><i>8.5</i>read, boucle, calcul</h3>
+<script type="text/x-sh"># faux
+while read $f ; do ... od
+i=$(i+1)
+# juste
+while read f ; do ... done
+i=$((i+1))</script></div>
+
+<div class="ex"><h3><i>8.6</i>Pipes et fichiers</h3>
+<script type="text/x-sh"># faux : crée les fichiers cut et head
+cat f > cut -d ' ' -f 2 > head -n 10
+# juste
+head -n 10 f | cut -d ' ' -f 2</script></div>
+
+<div class="ex"><h3><i>8.7</i>Variable sans $</h3>
+<script type="text/x-sh"># faux : compare le mot "skip"
+[ skip = "no" ]
+# juste
+[ "$skip" = "no" ]</script></div>
+
+<div class="trap"><b>Aussi à vérifier :</b>
+<ul><li><code>exit</code> oublié après le message d'usage.</li>
+<li><code>#!sh</code> au lieu de <code>#!/bin/sh</code>.</li>
+<li><code>==</code> dans <code>[ ]</code> au lieu de <code>=</code>.</li>
+<li>Une fonction de test qui renvoie 0 quand c'est <b>faux</b>.</li>
+<li>Une variable initialisée une fois avant la boucle, alors qu'il faut la remettre à zéro à chaque tour.</li>
+<li>Un <code>while</code> à droite d'un <code>|</code> tourne dans un sous-shell : ses variables sont perdues après.</li></ul></div>
+<p class="reuse">Réutiliser : partiels/README.md, revisions/README.md, partiels/entrainement_shell.md.</p>
+</div></section>
+
+<div class="part"><div class="w"><h2>Partie 2 : le système en C</h2><p>Étapes 9 à 18. TP4 à TP7. Compiler toujours avec <code style="background:none;color:#fff">gcc -Wall -Wextra -o prog prog.c</code></p></div></div>
+
+<section class="step" id="s9" data-t="Erreurs et arguments"><div class="w">
+<div class="head"><span class="num">9</span><h2>Erreurs et arguments</h2></div>
+<ul class="keys"><li>Un appel système qui échoue renvoie <b>-1</b> et met la raison dans <code>errno</code></li><li>Une fonction libc renvoie souvent <code>NULL</code> ou <code>EOF</code></li><li>On teste <b>chaque</b> appel</li></ul>
+
+<div class="ex"><h3><i>9.1</i>Vérifier le nombre d'arguments</h3>
+<p><code>argv[0]</code> est le nom du programme. <code>argc</code> compte aussi ce nom.</p>
+<script type="text/x-c">int main(int argc, char *argv[]) {
+    if (argc != 2) {
+        fprintf(stderr,
+          "usage: %s file\n", argv[0]);
+        return 1;
+    }
+    /* argv[1] = le fichier */
+}</script></div>
+
+<div class="ex"><h3><i>9.2</i>Afficher la raison d'un échec</h3>
+<p><code>perror</code> écrit ton texte puis la raison. <code>strerror(errno)</code> donne la raison seule.</p>
+<script type="text/x-c">int fd = open(argv[1], O_RDONLY);
+if (fd == -1) {
+    perror(argv[1]);
+    exit(1);
+}</script>
+<p class="out">Affiche : <code>f.txt: No such file or directory</code></p>
+<script type="text/x-c">#include <errno.h>
+#include <string.h>
+fprintf(stderr, "%s: %s\n",
+        argv[1], strerror(errno));</script></div>
+
+<div class="ex"><h3><i>9.3</i>Les includes de base</h3>
+<script type="text/x-c">#include <stdio.h>     // printf, FILE
+#include <stdlib.h>    // exit, malloc
+#include <unistd.h>    // read, write, fork
+#include <fcntl.h>     // open, O_RDONLY
+#include <sys/wait.h>  // wait, waitpid
+#include <signal.h>    // signal, kill
+#include <string.h>    // strcmp, strerror
+#include <errno.h>     // errno</script></div>
+</div></section>
+
+<section class="step" id="s10" data-t="Flux noyau"><div class="w">
+<div class="head"><span class="num">10</span><h2>Flux noyau : open, read, write</h2></div>
+<ul class="keys"><li>Un descripteur est un simple numéro (<code>int</code>)</li><li>0, 1 et 2 sont déjà ouverts au démarrage</li><li><code>read</code> renvoie le nombre d'octets lus, <b>0 en fin de fichier</b>, -1 en cas d'erreur</li></ul>
+
+<div class="ex"><h3><i>10.1</i>Ouvrir en lecture</h3>
+<script type="text/x-c">int fd = open("f.txt", O_RDONLY);
+if (fd == -1) { perror("f.txt"); exit(1); }
+/* ... */
+close(fd);</script></div>
+
+<div class="ex"><h3><i>10.2</i>Ouvrir en écriture</h3>
+<p>Le 3e argument donne les droits d'un fichier créé.</p>
+<script type="text/x-c">// comme > : crée ou vide
+int a = open("out", O_WRONLY | O_CREAT
+                    | O_TRUNC, 0644);
+// comme >> : ajoute à la fin
+int b = open("log", O_WRONLY | O_CREAT
+                    | O_APPEND, 0644);</script></div>
+
+<div class="ex"><h3><i>10.3</i>Recopier un flux en entier</h3>
+<p>Le <code>cat</code> minimal. On écrit <code>n</code> octets, pas la taille du tableau.</p>
+<script type="text/x-c">char buf[4096];
+ssize_t n;
+while ((n = read(0, buf, sizeof buf)) > 0)
+    write(1, buf, n);
+if (n == -1) perror("read");</script></div>
+
+<div class="ex"><h3><i>10.4</i>Lire caractère par caractère</h3>
+<script type="text/x-c">char c;
+int nl = 0;
+while (read(fd, &c, 1) == 1)
+    if (c == '\n') nl++;</script></div>
+
+<div class="ex"><h3><i>10.5</i>Taille et position avec lseek</h3>
+<p><code>lseek</code> renvoie la nouvelle position. Aller à la fin donne donc la taille.</p>
+<script type="text/x-c">off_t t = lseek(fd, 0, SEEK_END);
+lseek(fd, 0, SEEK_SET);
+// retour au début
+lseek(fd, 100, SEEK_SET);
+// aller à l'octet 100</script></div>
+
+<div class="ex"><h3><i>10.6</i>Taille avec fstat</h3>
+<p>On passe l'<b>adresse</b> d'une structure que <code>fstat</code> remplit, comme avec <code>scanf</code>.</p>
+<script type="text/x-c">#include <sys/stat.h>
+struct stat st;
+fstat(fd, &st);
+off_t t = st.st_size;
+if (!S_ISREG(st.st_mode))
+    printf("pas un fichier normal\n");</script></div>
+
+<div class="ex"><h3><i>10.7</i>Lire t octets d'un coup</h3>
+<script type="text/x-c">char *tab = malloc(t);
+if (read(fd, tab, t) != t) {
+    perror("read");
+    exit(1);
+}
+/* ... */
+free(tab);</script></div>
+
+<div class="trap"><b>À retenir.</b> Deux <code>open</code> du même fichier = deux positions indépendantes. Un descripteur hérité par <code>fork</code> ou <code>dup</code> = <b>une seule</b> position partagée.</div>
+<p class="reuse">Réutiliser : tp4/delLastByte.c, tp4/delLastByte-v2.c, tp5/wc-par-v1.c.</p>
+</div></section>
+
+<section class="step" id="s11" data-t="Flux libc"><div class="w">
+<div class="head"><span class="num">11</span><h2>Flux libc : FILE* et tampon</h2></div>
+<ul class="keys"><li>Un <code>FILE*</code> garde les données dans un tampon avant le vrai <code>write</code></li><li>Le tampon est vidé au <code>\n</code> (vers un terminal), quand il est plein, à <code>fflush</code>, <code>fclose</code> ou <code>exit</code></li><li><code>stderr</code> n'a pas de tampon</li></ul>
+
+<div class="ex"><h3><i>11.1</i>Les modes de fopen</h3>
+<script type="text/x-c">FILE *f = fopen("f.txt", "r");
+// lecture, doit exister
+FILE *g = fopen("f.txt", "w");
+// écriture : crée ou VIDE
+FILE *h = fopen("f.txt", "a");
+// ajout à la fin
+FILE *k = fopen("f.txt", "r+");
+// lire et écrire, sans vider
+if (f == NULL) { perror("f.txt"); exit(1); }
+fclose(f);</script></div>
+
+<div class="ex"><h3><i>11.2</i>Lire caractère par caractère avec fread</h3>
+<p><code>fread</code> renvoie 0 en fin de fichier <b>et</b> en cas d'erreur : <code>feof</code> fait la différence.</p>
+<script type="text/x-c">char c;
+while (fread(&c, 1, 1, f) == 1) {
+    /* traiter c */
+}
+if (!feof(f)) perror("fread");</script></div>
+
+<div class="ex"><h3><i>11.3</i>Avec fgetc</h3>
+<p><code>ch</code> est un <code>int</code> : <code>EOF</code> (-1) doit rester distinct de tous les caractères.</p>
+<script type="text/x-c">int ch;
+while ((ch = fgetc(f)) != EOF)
+    putchar(ch);</script></div>
+
+<div class="ex"><h3><i>11.4</i>Écrire</h3>
+<script type="text/x-c">fprintf(stderr, "error: line %d\n", l);
+fwrite(&c, 1, 1, g);
+// renvoie le nombre d'ÉLÉMENTS écrits
+if (fclose(g) == EOF)
+    perror("fclose");
+// l'erreur d'écriture se voit ici</script></div>
+
+<div class="ex"><h3><i>11.5</i>Taille avec fseek et ftell</h3>
+<script type="text/x-c">fseek(f, 0, SEEK_END);
+long t = ftell(f);
+fseek(f, 0, SEEK_SET);</script></div>
+
+<div class="ex"><h3><i>11.6</i>Lire stdin si l'argument est -</h3>
+<script type="text/x-c">FILE *f;
+if (strcmp(argv[1], "-") == 0)
+    f = stdin;
+else
+    f = fopen(argv[1], "r");
+/* ... */
+if (f != stdin) fclose(f);</script></div>
+
+<div class="ex"><h3><i>11.7</i>Compter lignes et colonnes</h3>
+<p>Pour afficher où se trouve une erreur dans un fichier.</p>
+<script type="text/x-c">int ligne = 1, col = 0, cpt = 0;
+char c;
+while (fread(&c, 1, 1, f) == 1) {
+    col++;
+    if (c == ')' && --cpt < 0) {
+        fprintf(stderr, "error: line %d, "
+          "column %d\n", ligne, col);
+        exit(1);
+    }
+    if (c == '(') cpt++;
+    if (c == '\n') { ligne++; col = 0; }
+}</script></div>
+
+<div class="trap"><b>Piège du tampon.</b>
+<ul><li><code>printf("a"); fork();</code> écrit « a » <b>deux fois</b> : le tampon est copié dans le fils.</li>
+<li><code>printf("a"); execl(...);</code> perd « a » : exec jette le tampon.</li>
+<li>Solution : <code>fflush(stdout)</code> avant, ou <code>write</code>.</li></ul></div>
+<p class="reuse">Réutiliser : tp4/check_parentheses2.c, tp4/delLastByte-libc.c, tp4/sed_x.c.</p>
+</div></section>
+
+<section class="step" id="s12" data-t="exec"><div class="w">
+<div class="head"><span class="num">12</span><h2>exec : changer de programme</h2></div>
+<ul class="keys"><li>exec <b>remplace</b> le programme : même PID, nouveau code</li><li>Il ne revient que s'il a échoué</li><li>Gardés : descripteurs ouverts, signaux ignorés. Perdus : variables, tampons, gestionnaires</li><li><code>l</code> liste, <code>v</code> tableau, <code>p</code> cherche dans le PATH</li></ul>
+
+<div class="ex"><h3><i>12.1</i>execl : arguments un par un</h3>
+<p>Le premier argument après le chemin est <code>argv[0]</code>. La liste finit par <code>NULL</code>.</p>
+<script type="text/x-c">execl("/bin/ls", "ls", "-l",
+      (char *)NULL);
+perror("execl");
+exit(127);</script></div>
+
+<div class="ex"><h3><i>12.2</i>execlp : cherche dans le PATH</h3>
+<script type="text/x-c">execlp("ls", "ls", "-l",
+       (char *)NULL);</script></div>
+
+<div class="ex"><h3><i>12.3</i>execv : un tableau</h3>
+<p>Pratique pour transmettre <code>argv</code> tel quel : il finit déjà par <code>NULL</code>.</p>
+<script type="text/x-c">char *args[] = { "ls", "-l", NULL };
+execv("/bin/ls", args);
+
+execv("/chemin/vrai_prog", argv);</script></div>
+
+<div class="ex"><h3><i>12.4</i>Un wrapper en C</h3>
+<p>Préparer l'environnement, puis lancer le vrai programme avec les mêmes arguments.</p>
+<script type="text/x-c">setenv("IacmpDir",
+  "/pub/FISE_OSSE11/shell/iacmp", 1);
+setenv("LD_LIBRARY_PATH",
+  "/pub/FISE_OSSE11/shell/iacmp/lib", 1);
+execv("/pub/FISE_OSSE11/shell/iacmp/iacmp",
+      argv);
+fprintf(stderr, "%s: execv failed: %s\n",
+        argv[0], strerror(errno));
+return 1;</script></div>
+
+<div class="ex"><h3><i>12.5</i>system et getenv</h3>
+<p><code>system</code> fait fork + exec de sh + wait, puis revient.</p>
+<script type="text/x-c">system("/bin/stty raw -echo");
+char *h = getenv("HOME");
+// NULL si la variable n'existe pas</script></div>
+<p class="reuse">Réutiliser : tp4/iacmp.c, tp4/lire3exec.c, tp4/readpasswd.c.</p>
+</div></section>
+
+<section class="step" id="s13" data-t="dup et dup2"><div class="w">
+<div class="head"><span class="num">13</span><h2>dup2 : rediriger en C</h2></div>
+<ul class="keys"><li><code>dup2(a, b)</code> : <code>b</code> désigne maintenant le même flux que <code>a</code></li><li>C'est ce que fait le shell pour <code>&gt; f</code> et <code>&lt; f</code></li><li>Le programme écrit toujours sur 1 sans savoir que 1 a changé</li></ul>
+
+<div class="ex"><h3><i>13.1</i>Rediriger la sortie vers un fichier</h3>
+<script type="text/x-c">int fd = open("out", O_WRONLY | O_CREAT
+                     | O_TRUNC, 0644);
+dup2(fd, 1);
+// 1 -> out
+close(fd);
+// fd ne sert plus : 1 suffit
+printf("écrit dans out\n");</script></div>
+
+<div class="ex"><h3><i>13.2</i>Rediriger l'entrée</h3>
+<script type="text/x-c">int in = open(argv[1], O_RDONLY);
+dup2(in, 0);
+close(in);
+// lire 0 = lire argv[1]</script></div>
+
+<div class="ex"><h3><i>13.3</i>Sauvegarder puis restaurer</h3>
+<p><code>dup(1)</code> crée une copie de 1 sur le premier numéro libre.</p>
+<script type="text/x-c">int save = dup(1);
+dup2(fd, 1);
+/* ... écrit dans le fichier ... */
+fflush(stdout);
+dup2(save, 1);
+// 1 redevient le terminal
+close(save);</script></div>
+
+<div class="ex"><h3><i>13.4</i>Le motif classique : fils, dup2, exec</h3>
+<script type="text/x-c">if (fork() == 0) {
+    int in = open(input, O_RDONLY);
+    dup2(in, 0);
+    close(in);
+    execl(prog, prog, (char *)NULL);
+    perror("execl");
+    exit(127);
+}</script></div>
+<p class="reuse">Réutiliser : tp4/lire3a.c, tp4/lire3b.c, tp4/lire3c.c, tp5/tester.c, tp6/minishell.c.</p>
+</div></section>
+
+<section class="step" id="s14" data-t="fork et wait"><div class="w">
+<div class="head"><span class="num">14</span><h2>fork et wait</h2></div>
+<ul class="keys"><li><code>fork</code> renvoie <b>0 au fils</b>, le PID du fils au père, -1 si échec</li><li>Le fils a une <b>copie</b> de la mémoire, et les <b>mêmes</b> descripteurs</li><li>Zombie : fils terminé pas encore attendu. Orphelin : son père est mort, init l'adopte</li></ul>
+
+<div class="ex"><h3><i>14.1</i>Le motif de base</h3>
+<p>Le fils doit finir par <code>exit</code>, sinon il continue le code du père.</p>
+<script type="text/x-c">pid_t pid = fork();
+if (pid == -1) {
+    perror("fork");
+    exit(1);
+}
+if (pid == 0) {
+    write(1, "fils\n", 5);
+    exit(0);
+}
+wait(NULL);
+write(1, "père\n", 6);</script>
+<p class="out">Résultat : toujours <code>fils</code> puis <code>père</code>, grâce au wait.</p></div>
+
+<div class="ex"><h3><i>14.2</i>Lire le code de retour du fils</h3>
+<p>Le code ne garde que 8 bits : 0 à 255.</p>
+<script type="text/x-c">int st;
+waitpid(pid, &st, 0);
+if (WIFEXITED(st))
+    printf("code %d\n", WEXITSTATUS(st));
+else if (WIFSIGNALED(st))
+    printf("signal %d\n", WTERMSIG(st));</script></div>
+
+<div class="ex"><h3><i>14.3</i>Un fils par argument</h3>
+<script type="text/x-c">for (int i = 1; i < argc; i++) {
+    if (fork() == 0) {
+        int n = atoi(argv[i]);
+        sleep(n);
+        printf("%d\n", n);
+        exit(0);
+    }
+}
+while (wait(NULL) != -1)
+    ;
+// -1 : il n'y a plus de fils</script></div>
+
+<div class="ex"><h3><i>14.4</i>Père, fils, petit-fils</h3>
+<p>Un processus ne peut attendre que <b>ses</b> fils : c'est le fils qui attend le petit-fils.</p>
+<script type="text/x-c">if (fork() == 0) {          // fils
+    if (fork() == 0) {      // petit-fils
+        write(1, "A", 1);
+        exit(0);
+    }
+    wait(NULL);
+    write(1, "B", 1);
+    exit(0);
+}
+wait(NULL);
+write(1, "C\n", 2);</script>
+<p class="out">Résultat garanti : <code>ABC</code></p></div>
+
+<div class="ex"><h3><i>14.5</i>Attendre sans bloquer</h3>
+<script type="text/x-c">pid_t r = waitpid(job, &st, WNOHANG);
+// 0 = le fils tourne encore
+waitpid(pid, &st, WUNTRACED);
+// revient aussi si le fils est suspendu</script></div>
+
+<div class="trap"><b>Méthode « quelles sorties sont possibles ? »</b>
+<ul><li>Chaque processus écrit dans l'ordre de son code.</li>
+<li>Un fils ne peut rien écrire avant le <code>fork</code> qui le crée.</li>
+<li>Après un <code>wait</code>, tout ce que le fils a écrit est avant.</li>
+<li>Lister les contraintes, puis <b>tous</b> les ordres qui les respectent. Sans synchronisation, ils sont tous possibles.</li></ul></div>
+<p class="reuse">Réutiliser : tp5/hello.c, tp5/sleepsort.c, tp5/wc-par-v2.c, tp6/1234.c.</p>
+</div></section>
+
+<section class="step" id="s15" data-t="Signaux"><div class="w">
+<div class="head"><span class="num">15</span><h2>Signaux</h2></div>
+<ul class="keys"><li>Un gestionnaire remplace l'action par défaut</li><li>L'installer <b>avant</b> que le signal puisse arriver, donc avant le <code>fork</code></li><li><code>pause()</code> ne revient qu'après l'exécution d'un gestionnaire</li><li>Les signaux ne se cumulent pas : 3 envois en attente = 1 réception</li></ul>
+
+<div class="ex"><h3><i>15.1</i>Attraper un signal</h3>
+<p>Même vide, le gestionnaire empêche l'action par défaut.</p>
+<script type="text/x-c">void h(int sig) {
+    (void)sig;
+}
+
+if (signal(SIGUSR1, h) == SIG_ERR)
+    perror("signal");</script></div>
+
+<div class="ex"><h3><i>15.2</i>Ignorer, rétablir</h3>
+<script type="text/x-c">signal(SIGINT, SIG_IGN);
+// CTRL-C sans effet
+signal(SIGINT, SIG_DFL);
+// action par défaut</script></div>
+
+<div class="ex"><h3><i>15.3</i>Envoyer</h3>
+<script type="text/x-c">if (kill(pid, SIGUSR1) == -1)
+    perror("kill");
+kill(-pgid, SIGCONT);
+// PID négatif : tout un groupe</script></div>
+
+<div class="ex"><h3><i>15.4</i>Dormir avec alarm et pause</h3>
+<p>Sans gestionnaire, SIGALRM <b>tue</b> le processus.</p>
+<script type="text/x-c">void reveil(int s) { (void)s; }
+
+void mysleep(unsigned nb) {
+    if (nb == 0) return;
+    signal(SIGALRM, reveil);
+    alarm(nb);
+    pause();
+}</script>
+<script type="text/x-c">alarm(0);
+// annule une alarme en cours</script></div>
+
+<div class="ex"><h3><i>15.5</i>Attendre un signal avec un drapeau</h3>
+<p>Si le signal est arrivé avant <code>pause</code>, le drapeau évite d'attendre pour rien.</p>
+<script type="text/x-c">volatile sig_atomic_t recu = 0;
+void h(int s) { (void)s; recu = 1; }
+
+while (!recu)
+    pause();</script></div>
+
+<div class="ex"><h3><i>15.6</i>Sans aucune course : sigsuspend</h3>
+<p>On bloque le signal, puis on le débloque et on attend en une seule opération.</p>
+<script type="text/x-c">sigset_t m, old;
+sigemptyset(&m);
+sigaddset(&m, SIGUSR1);
+sigprocmask(SIG_BLOCK, &m, &old);
+/* ... */
+while (!recu)
+    sigsuspend(&old);</script></div>
+
+<div class="ex"><h3><i>15.7</i>Réveil à la fin d'un fils</h3>
+<p>SIGCHLD est <b>ignoré</b> par défaut : il ne réveille pas <code>pause</code> sans gestionnaire.</p>
+<script type="text/x-c">void fin(int s) { (void)s; }
+signal(SIGCHLD, fin);
+// AVANT le fork
+pid_t pid = fork();
+/* ... */
+waitpid(pid, &st, 0);
+// encore mieux que pause : pas de course</script></div>
+
+<div class="tw"><table class="stack">
+<thead><tr><th>Signal</th><th>Vient de</th><th>Par défaut</th><th>Attrapable</th></tr></thead>
+<tbody>
+<tr><td>SIGINT 2</td><td>CTRL-C</td><td>termine</td><td>oui</td></tr>
+<tr><td>SIGTSTP 20</td><td>CTRL-Z</td><td>suspend</td><td>oui</td></tr>
+<tr><td>SIGTERM 15</td><td>kill pid</td><td>termine</td><td>oui</td></tr>
+<tr><td>SIGKILL 9</td><td>kill -9</td><td>termine</td><td><b>non</b></td></tr>
+<tr><td>SIGSTOP 19</td><td>kill -STOP</td><td>suspend</td><td><b>non</b></td></tr>
+<tr><td>SIGCONT 18</td><td>kill -CONT, fg</td><td>reprend</td><td>oui</td></tr>
+<tr><td>SIGCHLD 17</td><td>fin d'un fils</td><td><b>ignoré</b></td><td>oui</td></tr>
+<tr><td>SIGALRM 14</td><td>alarm</td><td>termine</td><td>oui</td></tr>
+<tr><td>SIGUSR1 10</td><td>kill</td><td><b>termine</b></td><td>oui</td></tr>
+<tr><td>SIGPIPE 13</td><td>pipe sans lecteur</td><td>termine</td><td>oui</td></tr>
+</tbody></table></div>
+
+<div class="trap"><b>Héritage.</b>
+<ul><li>Après <code>fork</code> : le fils garde les gestionnaires et les signaux ignorés.</li>
+<li>Après <code>exec</code> : les gestionnaires reviennent par défaut, mais un signal <b>ignoré reste ignoré</b>.</li>
+<li>Statut d'un processus tué : 128 + numéro du signal (130 après CTRL-C, 137 après kill -9).</li></ul></div>
+<p class="reuse">Réutiliser : tp5/mysleep.c, tp5/sigsend.c, tp5/tester.c, tp6/1234-signal.c.</p>
+</div></section>
+
+<section class="step" id="s16" data-t="Pipes"><div class="w">
+<div class="head"><span class="num">16</span><h2>Pipes</h2></div>
+<ul class="keys"><li><code>p[0]</code> pour lire, <code>p[1]</code> pour écrire</li><li>Créer le pipe <b>avant</b> le <code>fork</code> pour que le fils en hérite</li><li><code>read</code> renvoie 0 seulement quand <b>tous</b> les <code>p[1]</code> sont fermés, dans <b>tous</b> les processus</li><li>Écrire sans aucun lecteur : SIGPIPE</li><li>Capacité 64 Kio ; un <code>write</code> de 4096 octets ou moins n'est jamais mélangé</li></ul>
+
+<div class="ex"><h3><i>16.1</i>Le fils écrit, le père lit</h3>
+<script type="text/x-c">int p[2];
+if (pipe(p) == -1) {
+    perror("pipe");
+    exit(1);
+}
+if (fork() == 0) {
+    close(p[0]);
+    write(p[1], "salut", 5);
+    close(p[1]);
+    exit(0);
+}
+close(p[1]);
+char buf[64];
+ssize_t n;
+while ((n = read(p[0], buf, 64)) > 0)
+    write(1, buf, n);
+close(p[0]);
+wait(NULL);</script></div>
+
+<div class="ex"><h3><i>16.2</i>Pourquoi fermer p[1] dans le père</h3>
+<p>Le père est lui aussi un écrivain du pipe. S'il garde <code>p[1]</code> ouvert, son <code>read</code> attend pour toujours après le dernier message du fils.</p>
+<script type="text/x-c">close(p[1]);
+// AVANT la boucle de lecture</script></div>
+
+<div class="ex"><h3><i>16.3</i>Envoyer un nombre</h3>
+<script type="text/x-c">// fils
+long nl = 1234;
+write(p[1], &nl, sizeof nl);
+
+// père
+long v, total = 0;
+while (read(p[0], &v, sizeof v)
+       == sizeof v)
+    total += v;</script></div>
+
+<div class="ex"><h3><i>16.4</i>cmd1 | cmd2 en C</h3>
+<script type="text/x-c">int p[2];
+pipe(p);
+if (fork() == 0) {
+    dup2(p[1], 1);
+    close(p[0]); close(p[1]);
+    execlp(cmd1, cmd1, (char *)NULL);
+    exit(127);
+}
+if (fork() == 0) {
+    dup2(p[0], 0);
+    close(p[0]); close(p[1]);
+    execlp(cmd2, cmd2, (char *)NULL);
+    exit(127);
+}
+close(p[0]); close(p[1]);
+wait(NULL);
+wait(NULL);</script></div>
+
+<div class="ex"><h3><i>16.5</i>Synchroniser deux processus</h3>
+<p>Un octet suffit : <code>read</code> bloque tant qu'il n'a rien reçu.</p>
+<script type="text/x-c">// celui qui attend
+char c;
+read(p[0], &c, 1);
+write(1, "4444 ", 5);
+
+// celui qui donne le feu vert
+write(1, "22 ", 3);
+write(p[1], "x", 1);</script></div>
+
+<div class="ex"><h3><i>16.6</i>Pipe nommé (FIFO)</h3>
+<p><code>open</code> sur une FIFO bloque tant que l'autre côté n'est pas ouvert.</p>
+<script type="text/x-c">mkfifo("/tmp/f", 0600);
+int r = open("/tmp/f",
+             O_RDONLY | O_NONBLOCK);
+int w = open("/tmp/f",
+             O_WRONLY | O_NONBLOCK);
+unlink("/tmp/f");
+// supprime le nom, pas le pipe</script></div>
+
+<div class="ex"><h3><i>16.7</i>Écriture non bloquante</h3>
+<p>Pipe plein : <code>write</code> renvoie -1 avec <code>errno == EAGAIN</code> au lieu d'attendre.</p>
+<script type="text/x-c">int fl = fcntl(p[1], F_GETFL);
+fcntl(p[1], F_SETFL, fl | O_NONBLOCK);
+long n = 0;
+while (write(p[1], "x", 1) == 1)
+    n++;
+// n = 65536</script></div>
+
+<div class="tw"><table class="stack">
+<thead><tr><th>Appel</th><th>Bloque si</th><th>Renvoie 0 si</th><th>Échoue si</th></tr></thead>
+<tbody>
+<tr><td>read fichier</td><td>jamais</td><td>fin de fichier</td><td>erreur</td></tr>
+<tr><td>write fichier</td><td>jamais</td><td>jamais</td><td>disque plein</td></tr>
+<tr><td>read pipe</td><td>vide, écrivain présent</td><td>vide, aucun écrivain</td><td>erreur</td></tr>
+<tr><td>write pipe</td><td>plein, lecteur présent</td><td>jamais</td><td>aucun lecteur : SIGPIPE</td></tr>
+</tbody></table></div>
+<p class="reuse">Réutiliser : tp6/wc-par-v3.c, tp6/1234-pipe.c, tp6/minishell.c, tp6/pipesize.c, tp5/tester2.c.</p>
+</div></section>
+
+<section class="step" id="s17" data-t="Threads et mutex"><div class="w">
+<div class="head"><span class="num">17</span><h2>Threads et mutex</h2></div>
+<ul class="keys"><li>Les threads partagent <b>toute</b> la mémoire du processus</li><li>Compiler avec <code>-pthread</code></li><li><code>pthread_create</code> renvoie 0 ou un <b>code d'erreur</b> (pas -1)</li><li><code>exec</code> dans un thread remplace tout le processus</li></ul>
+
+<div class="ex"><h3><i>17.1</i>Créer et attendre un thread</h3>
+<script type="text/x-c">#include <pthread.h>
+void *f(void *arg) {
+    printf("thread %s\n", (char *)arg);
+    return NULL;
+}
+pthread_t t;
+pthread_create(&t, NULL, f, "A");
+pthread_join(t, NULL);</script></div>
+
+<div class="ex"><h3><i>17.2</i>Passer plusieurs arguments</h3>
+<p>Un seul pointeur possible : on passe une structure. Une structure <b>par</b> thread.</p>
+<script type="text/x-c">struct arg { char *file; long deb, fin; };
+pthread_t t[4];
+struct arg a[4];
+for (int i = 0; i < 4; i++) {
+    a[i].file = argv[1];
+    a[i].deb = i * sz / 4;
+    a[i].fin = (i + 1) * sz / 4;
+    pthread_create(&t[i], NULL, f, &a[i]);
+}</script></div>
+
+<div class="ex"><h3><i>17.3</i>Renvoyer un résultat</h3>
+<p>Le résultat doit survivre au thread : <code>malloc</code>, pas une variable locale.</p>
+<script type="text/x-c">void *f(void *p) {
+    struct arg *a = p;
+    long *r = malloc(sizeof *r);
+    *r = compter(a->file, a->deb, a->fin);
+    return r;
+}
+/* dans main */
+void *r;
+pthread_join(t[i], &r);
+total += *(long *)r;
+free(r);</script></div>
+
+<div class="ex"><h3><i>17.4</i>Protéger une variable partagée</h3>
+<p><code>total += nl</code> fait lire, ajouter, réécrire : deux threads peuvent perdre un ajout. Le mutex l'empêche.</p>
+<script type="text/x-c">long total = 0;
+pthread_mutex_t m =
+    PTHREAD_MUTEX_INITIALIZER;
+
+void *f(void *p) {
+    long nl = compter(p);
+    // le long travail : hors du verrou
+    pthread_mutex_lock(&m);
+    total += nl;
+    pthread_mutex_unlock(&m);
+    return NULL;
+}</script></div>
+
+<div class="ex"><h3><i>17.5</i>Gérer l'erreur de création</h3>
+<script type="text/x-c">int e = pthread_create(&t, NULL, f, &a);
+if (e != 0) {
+    fprintf(stderr, "%s\n", strerror(e));
+    exit(1);
+}</script></div>
+<p class="reuse">Réutiliser : tp7/wc-par-v4.c, tp7/wc-par-v5.c, tp7/hello_mutex.c.</p>
+</div></section>
+
+<section class="step" id="s18" data-t="Groupes et terminal"><div class="w">
+<div class="head"><span class="num">18</span><h2>Groupes et terminal (minishell)</h2></div>
+<ul class="keys"><li>CTRL-C et CTRL-Z vont à tout le <b>groupe</b> en avant-plan</li><li>Un job en arrière-plan doit avoir son propre groupe</li></ul>
+
+<div class="ex"><h3><i>18.1</i>Le shell survit à CTRL-C, pas la commande</h3>
+<script type="text/x-c">signal(SIGINT, SIG_IGN);
+pid_t pid = fork();
+if (pid == 0) {
+    signal(SIGINT, SIG_DFL);
+    // sinon reste ignoré après exec
+    execlp(cmd, cmd, (char *)NULL);
+    exit(127);
+}
+waitpid(pid, &st, 0);</script></div>
+
+<div class="ex"><h3><i>18.2</i>Lancer en arrière-plan</h3>
+<p><code>setpgid</code> des deux côtés : on ne sait pas qui s'exécute en premier.</p>
+<script type="text/x-c">pid_t pid = fork();
+if (pid == 0) {
+    setpgid(0, 0);
+    // nouveau groupe : plus de CTRL-C
+    execlp(cmd, cmd, (char *)NULL);
+    exit(127);
+}
+setpgid(pid, pid);
+// pas de wait : on continue</script></div>
+
+<div class="ex"><h3><i>18.3</i>fg : rendre le terminal au job</h3>
+<script type="text/x-c">signal(SIGTTOU, SIG_IGN);
+tcsetpgrp(0, getpgid(job));
+kill(-getpgid(job), SIGCONT);
+waitpid(job, &st, WUNTRACED);
+tcsetpgrp(0, getpgrp());
+// le shell reprend le terminal</script></div>
+<p class="reuse">Réutiliser : tp6/minishell.c (questions 7 et 8).</p>
+</div></section>
+
+</main>
+
+<footer><div class="w"><p>Les extraits sont des morceaux : les <code>#include</code> de l'étape 9 et les tests d'erreur complets sont dans les fichiers des TP, tous compilés et testés sous Linux.</p></div></footer>
+
+<script>
+{
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const hl = (src, lang) => src.split('\n').map(l => {
+    const e = esc(l);
+    const re = lang === 'c' ? /(\/\/.*|\/\*.*\*\/)$/ : /((?:^|\s)#(?!!).*)$/;
+    return e.replace(re, m => '<span class="cm">' + m + '</span>');
+  }).join('\n');
+  for (const s of [...document.querySelectorAll('script[type^="text/x-"]')]) {
+    const lang = s.type === 'text/x-c' ? 'c' : 'sh';
+    const src = s.textContent.replace(/^\n+|\s+$/g, '');
+    const pre = document.createElement('pre');
+    pre.innerHTML = '<code>' + hl(src, lang) + '</code>';
+    s.replaceWith(pre);
+  }
+
+  const steps = [...document.querySelectorAll('section.step')];
+  document.getElementById('plan').innerHTML = steps.map((s, i) =>
+    '<li><a href="#' + s.id + '"><span>' + (i + 1) + '</span>' + esc(s.dataset.t) + '</a></li>').join('');
+
+  const curn = document.getElementById('curn'), cur = document.getElementById('cur'), bar = document.getElementById('bar');
+  let current = null;
+  const show = s => {
+    if (s === current) return;
+    current = s;
+    const i = steps.indexOf(s);
+    curn.textContent = i < 0 ? 'OSSE11' : (i + 1) + '/' + steps.length;
+    cur.textContent = i < 0 ? 'Fiches de révision' : s.dataset.t;
+    if (i >= 0) { try { localStorage.setItem('osse-fiche', s.id); } catch (e) {} }
+  };
+  const onScroll = () => {
+    const y = window.scrollY + 80;
+    let hit = null;
+    for (const s of steps) if (s.offsetTop <= y) hit = s;
+    show(hit);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (max > 0 ? Math.min(100, scrollY / max * 100) : 0) + '%';
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  let saved = null;
+  try { saved = localStorage.getItem('osse-fiche'); } catch (e) {}
+  const target = saved && document.getElementById(saved);
+  if (target && !location.hash) {
+    const b = document.getElementById('resume');
+    b.textContent = 'Reprendre à l\'étape ' + (steps.indexOf(target) + 1) + ' : ' + target.dataset.t;
+    b.style.display = 'block';
+    b.addEventListener('click', () => target.scrollIntoView());
+  }
+}
+</script>
+</body>
+</html>

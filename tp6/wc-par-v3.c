@@ -1,5 +1,5 @@
 // usage    : wc-par-v3 f
-// fonction : exercice 3 Q6. Comme wc-par-v1, mais le père crée un pipe
+// fonction : exercice 2 Q1. Comme wc-par-v1, mais le père crée un pipe
 //            AVANT les fork. Chaque fils y écrit son compte (un long, en
 //            binaire). Le père lit les 4 comptes, en fait la somme et
 //            l'affiche, comme wc -l.

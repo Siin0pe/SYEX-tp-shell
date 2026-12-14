@@ -1,211 +1,320 @@
-# TP4 : Communication inter-processus (corrigé)
+# TP4 : Flux (corrigé)
 
+Sujet : `../sujets/tp4-suj.pdf` (texte : `../sujets/tp4-suj.txt`).
 Tous les programmes sont en C, commentés ligne par ligne, et compilés sans avertissement avec `gcc -Wall -Wextra`.
-Ils ont été testés avec les commandes du sujet et les fichiers de `/pub/FISE_OSSE11/syscall`.
-Les numéros de diapos renvoient au cours `cours/slides/5_processus.pdf`.
+Ils ont été testés sous Linux avec les commandes du sujet et les fichiers de `/pub/FISE_OSSE11/syscall` (copie dans `../fichiers/syscall`).
+Les numéros de diapos renvoient au cours `../cours/slides/4_prog_systeme.pdf`.
 
-**Uniquement les fonctions du cours**, plus celles que le sujet impose :
-- signaux : `kill`, `signal`, `pause`, `alarm` (diapos 14 à 19) ;
-- pipes : `pipe`, `mkfifo` (diapos 23 à 26), plus `fcntl` et `unlink` demandés par l'exercice 3 ;
-- flux noyau : `open`, `read`, `write`, `close` (TP3).
+**Uniquement les fonctions du cours.**
+- **Ce qu'on utilise :**
+  - flux noyau : `open`, `close`, `read`, `write`, `lseek`, `dup`, `dup2` ;
+  - flux libc : `fopen`, `fclose`, `fread`, `fwrite`, `feof`, `fflush`, `fprintf` ;
+  - divers : `setenv`, `system`, `malloc`/`free`, et `errno` + `strerror` pour les erreurs.
+- **Imposées par le sujet :** `fstat` (ex 1 Q3), `fseek`/`ftell` (ex 2), `execv` (ex 4), `execl` (ex 5), `ttyname` (ex 6).
+- **Ce qu'on évite :** `stat` et `access` ne sont pas dans le cours. Pour vérifier un fichier, on regarde donc **l'échec des appels système eux-mêmes** : ils renvoient -1 (ou `NULL`), et `errno` donne la raison précise.
+
+Format des erreurs, comme dans le cours :
+```c
+fprintf(stderr, "%s: Fatal: ...: %s\n", argv[0], ..., strerror(errno));
+return 1;
+```
 
 ## Compilation
 
 ```sh
-for p in sigsend mysleep pipesize-naif pipesize fifosize ; do
+for p in delLastByte delLastByte-v2 delLastByte-libc sed_x iacmp \
+         readpasswd1 readpasswd check_parentheses check_parentheses2 ; do
     gcc -Wall -Wextra -o $p $p.c
 done
-gcc -o sigcatch /pub/FISE_OSSE11/syscall/sigcatch.c
-gcc -Wall -Wextra -o mycat /pub/FISE_OSSE11/syscall/mycat.c
+# Exercice 5 : chaque programme est lié avec lire.c fourni
+for p in lire lire3exec lire3a lire3b lire3c ; do
+    gcc -Wall -Wextra -o $p /pub/FISE_OSSE11/syscall/lire.c $p.c
+done
 ```
 
 ## Fichiers
 
 | Exercice | Fichier(s) | Rôle |
 |---|---|---|
-| 1 | `sigsend.c` | le `TODO` complété : `kill(pid, signum)` |
-| 2 | (aucun) | `mycat` fourni, réponses ci-dessous |
-| 3 | `pipesize-naif.c` `pipesize.c` `fifosize.c` | taille d'un pipe (blocage, puis `fcntl` + `O_NONBLOCK`, puis FIFO) |
-| 4 | `mysleep.c` | `sleep` refait avec `alarm` + `pause` |
+| 1 | `delLastByte.c` `delLastByte-v2.c` | enlever le dernier octet (flux noyau, `lseek` puis `fstat`) |
+| 2 | `delLastByte-libc.c` | idem en flux libc |
+| 3 | `sed_x.c` | simulation de `sed -e 's/x//g' file.txt > file.txt` (examen 2025-2026) |
+| 4 | `iacmp.c` | wrapper avec `setenv` et `execv` |
+| 5 | `lire.c` `lire3exec.c` `lire3a.c` `lire3b.c` `lire3c.c` | `execl`, `dup`, `dup2` |
+| 6 | `readpasswd1.c` `readpasswd.c` | lecture d'un mot de passe |
+| 7 | `check_parentheses.c` `check_parentheses2.c` | vérifier le parenthésage (examen 2024-2025) |
+| compléments | `complements/numbering.c` `complements/numbering-file.c` | numéroter les lignes (examen 2023-2024, ancien TP3 ex 3) |
 
 ---
 
-## Exercice 1 : `kill`, `signal`
+## Exercice 1 : flux noyau
 
-**Q1 : `sigsend.c`.** Il ne manquait qu'une ligne :
-```c
-int status = kill(pid, signum);   // 0 si succès, -1 sinon (errno : ESRCH, EPERM)
-```
-`kill` porte mal son nom : il **envoie** un signal, c'est le **destinataire** qui décide quoi en faire (diapo 15).
-J'ai aussi corrigé `signal_atoi` pour accepter le préfixe `SIG` : l'usage annonce `sigsend SIGsig pid`, mais `strstr("HUP", "SIGHUP")` échoue, donc `./sigsend SIGHUP 1234` répondait `unknown signal`.
-
-**Q2 : que fait `sigcatch` ?** Les numéros de lignes du sujet sont décalés de 2-3 lignes par rapport au fichier actuel de `/pub`. Les numéros réels sont entre parenthèses.
-
-| Lignes | Réponse |
-|---|---|
-| 27 à 32 (24 à 29) | Attache le **gestionnaire `callback`** à tous les signaux de **1** à **22**. |
-| 29 à 30 (25 à 28) | Affiche un message d'erreur pour les signaux qui ne sont pas **modifiables** (non attrapables) : `SIGKILL` (9) et `SIGSTOP` (19), cf. diapo 16 (*). |
-| 36 à 39 (33 à 36) | Boucle infinie : affichage d'une **lettre** (`a`, `b`, ..., `z`, puis on recommence) puis attente d'un **signal** (`pause`). |
-| 15 à 19 (14 à 17) | Le gestionnaire affiche le **PID du processus, le nom et le numéro du signal reçu**. |
-
-Au lancement on voit donc :
-```
-call to signal failed (SIGKILL=9): Invalid argument
-call to signal failed (SIGSTOP=19): Invalid argument
-pid=4242
-a
-```
-
-**Q3 c : état des deux processus.** Ils sont **endormis** (état `S` dans `ps -o pid,stat,cmd`) : ils sont bloqués dans `pause()` et ne consomment pas de CPU. Ils attendent un signal.
-
-**Q4 : envoi de signaux.** `./sigsend hup <pid1>` affiche `callback:pid=...: got signal SIGHUP (1).` dans le terminal de `pid1`. La lettre suivante s'affiche ensuite : `pause()` est interrompue au retour du gestionnaire, puis la boucle refait un tour.
-
-**Q5 : `<CTRL-C>`.**
-- b. **Non**, ils ne se sont pas terminés. Ils affichent `got signal SIGINT (2)`.
-- c. `<CTRL-C>` n'est pas lu par le programme : c'est le **terminal** (le pilote tty) qui l'intercepte et envoie **`SIGINT`** au(x) processus en avant-plan de ce terminal. Le comportement par défaut de `SIGINT` est la terminaison (diapo 16), mais `sigcatch` l'a remplacé par `callback`.
-
-**Q6 : `<CTRL-Z>`.**
-- b. **Non**, ils ne sont pas en pause : `got signal SIGTSTP (20)`.
-- c. Le terminal envoie **`SIGTSTP`**, dont le comportement par défaut est la **suspension** (c'est ce que fait le shell quand on tape `<CTRL-Z>` sur une commande normale, TP1). Ici il est attrapé, donc rien n'est suspendu.
-
-**Q7 : `SIGSTOP`.**
-- b. **Non** : aucun message `callback` ne s'affiche. `SIGSTOP` ne peut être ni attrapé ni ignoré : le noyau **suspend** le processus directement (état `T` dans `ps`).
-- c. `SIGUSR1` : **pas de message**. Un processus suspendu n'exécute rien, donc pas son gestionnaire non plus. Le signal est noté **en attente** (pendant) par le noyau.
-- d. `<CTRL-C>` : même chose, `SIGINT` reste en attente.
-- e. `SIGCONT` : le processus **reprend** (c'est le noyau qui le relance, quel que soit le gestionnaire) et affiche `got signal SIGCONT (18)`, puisque `SIGCONT`, lui, peut être attrapé.
-- f. `SIGUSR1` et `SIGINT` **ne sont pas perdus** : ils sont délivrés juste à la reprise, et leurs messages apparaissent avec celui de `SIGCONT` (dans un ordre qui n'est pas garanti).
-
-**Q8 : plusieurs `SIGUSR1` pendant la suspension.** Un seul est traité. Pour chaque signal, le noyau ne garde qu'**un bit** « en attente » : 3 envois pendant la suspension = 1 bit à 1 = **1 réception**. Les signaux ne sont pas comptés, et ne servent donc pas à transmettre un nombre d'événements.
-
-Expérience reproduite sans `xterm` (l'ordre des messages dépend de l'ordonnancement) :
 ```sh
-./sigcatch & P=$!
-kill -STOP $P ; kill -USR1 $P ; kill -USR1 $P ; kill -USR1 $P ; kill -INT $P
-kill -CONT $P      # -> SIGCONT, SIGUSR1 (une seule fois), SIGINT
+printf 'abc\n' > t
+./delLastByte t ; od -c t        # a b c   (le '\n' a disparu)
+./delLastByte /nonexist          # ... for writing: No such file or directory
+./delLastByte /tmp               # ... for writing: Is a directory
 ```
 
-**Q9 : terminer avec `kill`.** `kill <pid>` envoie `SIGTERM` (diapo 17), mais `sigcatch` l'attrape aussi : `got signal SIGTERM (15)`, et rien d'autre ne se passe. Il faut le seul signal de terminaison qu'on ne peut pas attraper :
-```sh
-kill -KILL <pid1> <pid2>     # ou kill -9 ...
+**Q1-Q2 : `delLastByte.c`.** Il suit les étapes a à g de l'énoncé. Les vérifications sur `f` se font **sans `stat` ni `access`** :
+
+| Défaut de `f` | Détecté par | `strerror(errno)` |
+|---|---|---|
+| n'existe pas | `open(f, O_WRONLY)` | No such file or directory |
+| pas le droit w | `open(f, O_WRONLY)` | Permission denied |
+| répertoire | `open(f, O_WRONLY)` | Is a directory |
+| pas le droit r | `open(f, O_RDONLY)` | Permission denied |
+| pas régulier (FIFO, tty) | `lseek` (seulement sur un flux qui le supporte) | Illegal seek |
+| vide | `t == 0` | |
+
+- **Pourquoi tester l'écriture en premier ?** Le test se fait avec `open(f, O_WRONLY)`, **sans `O_TRUNC`**, ce qui ne modifie pas le fichier. Si on ne découvrait l'absence du droit w qu'à l'étape e, ce ne serait pas grave non plus : l'`open` avec `O_TRUNC` échouerait avant de vider quoi que ce soit.
+- **Ne jamais vider le fichier si la lecture a échoué.** On vérifie que `read` a bien renvoyé `t-1` **avant** la réouverture avec `O_TRUNC`. Sinon, on perdrait le contenu.
+- **Limite.** Sur une FIFO, `open` est **bloquant** : il attend qu'un autre processus ouvre l'autre bout. Le programme reste donc bloqué au lieu d'afficher « not a regular file ». C'est sans conséquence ici, où `f` est un fichier ordinaire.
+
+**Q3 : `fstat` (`delLastByte-v2.c`).** Comme pour `scanf`, on passe **l'adresse** d'une variable que la fonction remplit :
+```c
+struct stat st;
+fstat(fd, &st);          // remplit st
+off_t t = st.st_size;    // taille en octets
 ```
-Le shell affiche alors `Processus arrêté` (`Killed`), et `$?` vaut 137 = 128 + 9.
+Bonus : `st.st_mode` donne le type du fichier. `S_ISREG(st.st_mode)` vérifie proprement qu'il est régulier, au lieu de compter sur l'échec de `lseek`.
 
-## Exercice 2 : flux, fichiers réguliers et FIFO
+## Exercice 2 : flux libc
 
-**Q1 : que fait `mycat` ?** Même remarque sur les numéros de lignes : les vrais sont entre parenthèses.
+`delLastByte-libc.c` fait le même travail avec les équivalents libc :
 
-| Lignes | Réponse |
+| Noyau | libc |
 |---|---|
-| 24 + 13 à 19 (26 + 11 à 16) | Attache le **gestionnaire `sigpipe`** au signal `SIGPIPE`. Le gestionnaire affiche un message, attend **5** secondes, puis termine le processus avec 0. |
-| 28 (33) | Lecture d'un caractère `c` du flux **standard d'entrée** (descripteur 0) ; |
-| 29 à 31 (34 à 36) | Si une **erreur** de lecture s'est produite (`read` renvoie -1), on écrit un message d'erreur et on **termine** le processus (`exit(3)`) ; |
-| 32 à 34 (37 à 39) | Si la **fin** du flux d'entrée est détectée (`read` renvoie 0), on écrit un **`.`** sur le flux **standard d'erreur**, puis on **attend** 0.1 seconde (`usleep`) ; |
-| 36 (41) | Dans les autres cas, on écrit le caractère `c` sur le flux **standard de sortie**. |
+| `open(f, O_RDONLY)` | `fopen(f, "r")` |
+| `open(f, O_WRONLY \| O_TRUNC)` | `fopen(f, "w")` |
+| test lecture + écriture | `fopen(f, "r+")` : rw, sans troncature ni création |
+| `lseek(fd, 0, SEEK_END)` | `fseek(fp, 0, SEEK_END)` puis `ftell(fp)` |
+| `read(fd, tab, t-1)` | `fread(tab, t-1, 1, fp)` : renvoie le nombre d'**éléments** (1 attendu) |
+| `close(fd)` | `fclose(fp)` |
 
-Contrairement à `cat`, `mycat` **ne s'arrête pas** en fin de fichier : il réessaie toutes les 0,1 s. Il suit donc le fichier comme `tail -f`, et les points montrent qu'il est en fin de flux.
+Point important : `fwrite` écrit dans le **tampon** de la libc. Le vrai `write` n'a lieu qu'au `fclose`. Une erreur d'écriture, comme un disque plein, n'est donc visible **qu'au retour de `fclose`**, et c'est pour ça qu'on le teste.
 
-**Q2 : compilation.** `gcc` affiche un avertissement : `signal(...) == -1` compare un pointeur à un entier. La bonne écriture est `signal(...) == SIG_ERR` (diapo 18). Ça n'empêche pas le programme de marcher.
+## Exercice 3 : analyse de `sed -e 's/x//g' file.txt > file.txt` (examen 2025-2026)
 
-**Q3 : fichier régulier.**
+Code complet : `sed_x.c` (même corrigé que `partiels/2026`, exercice 2).
 
-Rappel : `> file` est fait par le shell avec `O_TRUNC` (TP3). Chaque écrivain a **sa propre position** (son propre `open`), qui commence à 0. Le terminal envoie les caractères ligne par ligne, au moment de `<ENTER>`.
+**Q1 : flux noyau ou libc ?** **Flux libc** : l'ébauche manipule des `FILE*` (`apply_sed(FILE* input, FILE* output)`, `FILE* open_input(...)`). On utilise donc `fopen`, `fread`, `fwrite` et `fclose`.
 
-| Étape | Écrivain | Position | Contenu de `file` | Lecteurs (affichage) |
-|---|---|---|---|---|
-| `aaaa` `bbbb` | 1 | 0 → 10 | `aaaa bbbb` | `aaaa bbbb` |
-| `cccc` `dddd` `eeee` | 2 | 0 → 15 | `cccc dddd eeee` | `eeee` (seulement) |
-| `ffff` `gggg` | 1 | 10 → 20 | `cccc dddd ffff gggg` | `gggg` (seulement) |
-
-- `cccc` et `dddd` **écrasent** `aaaa` et `bbbb` : l'écrivain 2 écrit à partir de la position 0. Les lecteurs ne les voient pas : leur position est déjà à 10, derrière ces octets.
-- `ffff` écrase `eeee` à la position 10, que les lecteurs ont déjà dépassée. Seul `gggg`, écrit **après** la fin courante, est vu.
-- Les deux lecteurs affichent la même chose : lire un fichier ne consomme rien.
-- Entre deux lignes, les lecteurs affichent des points en continu (fin de fichier).
-
-Résultat vérifié : `file` contient `cccc dddd ffff gggg`, et chaque lecteur a affiché `aaaa bbbb eeee gggg`.
-
-**c. `<CTRL-S>` / `<CTRL-Q>`.** `<CTRL-S>` gèle l'**affichage** du terminal : `mycat` reste bloqué dans `write` vers le terminal, ses lectures s'arrêtent. Au `<CTRL-Q>`, il reprend et rattrape son retard. Rien n'est perdu, puisque le fichier garde tout.
-
-**d. Règles pour un fichier régulier :**
-- Si P1 et P2 écrivent dans f à la même position, la donnée de f à cette position sera celle de la **dernière** écriture.
-- Si P1 et P2 lisent dans f à la même position, les données lues seront les mêmes s'il n'y a pas eu d'**écriture** dans f à cette position entre les **deux lectures**.
-- P1 (lecture) reçoit la donnée écrite par P2 à la position ℓ si :
-  1. la lecture de P1 est faite **après** l'écriture de P2,
-  2. il n'y a pas eu d'autre **écriture** à ℓ entre l'écriture de P2 et la lecture de P1.
-
-**Q4 : FIFO (`mkfifo fifo`).**
-- **b. Lancement.** Les `open` faits par le shell pour `> fifo` et `< fifo` **bloquent** tant qu'il n'y a pas au moins un processus de l'autre côté (diapo 26). Le message `started` n'apparaît qu'une fois les deux côtés ouverts.
-- **c. Saisie.** Chaque octet écrit est lu par **un seul** lecteur (diapo 22 : « chaque donnée lue une seule fois »). Comme `mycat` lit un octet à la fois, les caractères d'une même ligne peuvent être **répartis entre les deux lecteurs** : `aa` dans l'un, `aa\n` dans l'autre, selon l'ordonnancement. Il n'y a **pas de points**, car un lecteur sur une FIFO vide **bloque** tant qu'il reste un écrivain.
-- **d. On tue les écrivains.** Il n'y a plus aucun écrivain, donc `read` renvoie 0 (fin de fichier) : les deux lecteurs affichent des **points** en continu.
-- **e. Nouvel écrivain.** Son `open` réussit tout de suite (il y a des lecteurs). `gggg` est réparti entre les lecteurs, et les points s'arrêtent : la FIFO a de nouveau un écrivain, donc `read` rebloque.
-- **f. On tue les lecteurs.** Il ne se passe rien de visible. Mais si on tape dans l'écrivain de l'étape e, son `write` n'a plus de lecteur : **`SIGPIPE`**, et le gestionnaire affiche `SIGPIPE received... aborting in 5 seconds` avant de terminer.
-- **g. Encore un écrivain.** Son `open` en écriture **bloque** (aucun lecteur) : `mycat` n'est même pas lancé, `started` ne s'affiche pas. `hhhh` reste dans le tampon du terminal.
-
-**h. Règles pour une FIFO :**
-- Une lecture sur f est bloquante si f est **vide** et qu'il existe encore un **écrivain**.
-- Une écriture sur f est bloquante si f est pleine et qu'il existe encore un **lecteur**.
-- En l'absence de lecteur, une écriture sur f génère l'émission du signal **`SIGPIPE`**. Si ce signal n'est ni attrapé ni ignoré, cela entraîne la **terminaison** du processus. S'il est attrapé ou ignoré, l'écriture renvoie une **erreur** (-1) et la variable **`errno`** reçoit la valeur `EPIPE`.
-- Si P1 et P2 écrivent dans f, les données seront écrites soit l'une derrière l'autre, soit enchevêtrées.
-- Si P1 et P2 lisent dans f, ils ne peuvent pas lire la **même** donnée.
-- P1 (lecture) reçoit la donnée écrite par P2 si :
-  1. la FIFO f est **vide** (avant l'écriture de P2),
-  2. il n'y a pas d'autre **écrivain** entre la lecture de P1 et l'écriture de P2,
-  3. il n'y a pas d'autre **lecteur** entre la lecture de P1 et l'écriture de P2.
-
-  Si ces conditions sont réalisées, l'ordre chronologique de la lecture de P1 et de l'écriture de P2 **n'a pas d'importance** : si P1 lit en premier, il bloque jusqu'à l'écriture de P2.
-
-Résumé (la table du sujet) :
-
-| | bloquant si | renvoie 0 si | renvoie -1 si | `SIGPIPE` si |
-|---|---|---|---|---|
-| `read` fichier régulier | jamais | fin de fichier | erreur | jamais |
-| `write` fichier régulier | jamais | jamais | disque plein / quota | jamais |
-| `read` FIFO | vide et ≥ 1 écrivain | vide et 0 écrivain | erreur | jamais |
-| `write` FIFO | pleine et ≥ 1 lecteur | jamais | 0 lecteur et `SIGPIPE` attrapé/ignoré | 0 lecteur |
-
-## Exercice 3 : taille d'un pipe (`pipe`, `fcntl`)
-
-**Q1 : `pipesize-naif.c`.** On écrit un octet par tour, en affichant le compte avant chaque écriture. Personne ne lit, donc `write` bloque quand le pipe est plein. Le dernier nombre affiché est **65536**.
-- Le `fflush(stdout)` est indispensable si on redirige la sortie : sinon les derniers nombres restent dans le tampon de la libc quand le programme bloque (voir TP3).
-- Pas de `SIGPIPE` : le processus garde `fd[0]` ouvert, il y a donc toujours un lecteur pour le noyau.
-- Défaut : le programme ne s'arrête jamais, il faut le tuer et lire le dernier nombre.
-
-**Q2 : `pipesize.c`.** `man 2 fcntl` : le drapeau `O_NONBLOCK` rend les opérations non bloquantes. Un `write` sur un pipe plein renvoie alors -1 avec `errno == EAGAIN`, au lieu de bloquer.
+**Q2 : `apply_sed`.**
 ```c
-int flags = fcntl(fd[1], F_GETFL);           // drapeaux actuels
-fcntl(fd[1], F_SETFL, flags | O_NONBLOCK);   // on AJOUTE O_NONBLOCK
-long n = 0;
-while (write(fd[1], "x", 1) == 1) n += 1;    // s'arrête quand le pipe est plein
-if (errno != EAGAIN) ...                     // toute autre erreur est une vraie erreur
-```
-```
-pipe size: 65536 bytes
-F_GETPIPE_SZ: 65536 bytes
-```
-Même résultat qu'en Q1 : **64 Kio** (16 pages de 4 Kio sous Linux), mais le programme se termine tout seul et n'affiche qu'une ligne. Bonus spécifique à Linux : `fcntl(fd, F_GETPIPE_SZ)` donne directement la capacité.
-
-**Q3 : `fifosize.c`.** `mkfifo("/tmp/fifosize-<pid>", 0600)`, puis deux `open` sur ce nom.
-- **Piège :** `open` sur une FIFO bloque tant que l'autre côté n'est pas ouvert (diapo 26). Seul dans son processus, on resterait bloqué pour toujours.
-- **Solution :** ouvrir d'abord en lecture avec `O_RDONLY | O_NONBLOCK`, qui réussit tout de suite, puis en écriture avec `O_WRONLY | O_NONBLOCK`, qui réussit puisqu'il y a maintenant un lecteur.
-- `unlink` supprime le **nom**. Le pipe existe tant que des descripteurs sont ouverts dessus, donc on peut l'appeler juste après les `open` : `/tmp` reste propre même si la suite échoue.
-
-Résultat : `fifo size: 65536 bytes`. Un pipe nommé a la même capacité qu'un pipe non nommé : c'est le même objet du noyau, avec en plus un nom dans le système de fichiers.
-
-## Exercice 4 : `pause`, `alarm`
-
-`mysleep.c` :
-```c
-void reveil(int sig) { (void)sig; }      // ne fait rien, mais existe
-
-void mysleep(unsigned int nb) {
-    if (nb == 0) return;                 // alarm(0) n'arme rien : pause() attendrait toujours
-    signal(SIGALRM, reveil);             // 1. gestionnaire AVANT l'alarme
-    alarm(nb);                           // 2. SIGALRM dans nb secondes
-    pause();                             // 3. dort jusqu'au signal
+void apply_sed(FILE* input, FILE* output) {
+    char ch;
+    while (fread(&ch, 1, 1, input) == 1)   // un caractère à la fois, 0 en fin de fichier
+        if (ch != 'x')
+            fwrite(&ch, 1, 1, output);     // on recopie tout sauf les 'x'
 }
 ```
-```sh
-time ./mysleep 3      # ./mysleep [4242]   done.   real 0m3,00s
+
+**Q3 : `open_input` et `open_output`.**
+```c
+FILE* open_input(const char* filepath) {
+    FILE* f = fopen(filepath, "r");          // lecture seule
+    if (f == NULL) { perror(filepath); exit(1); }
+    return f;
+}
+
+FILE* open_output(const char* filepath) {
+    FILE* f = fopen(filepath, "w");          // écriture seule (O_WRONLY|O_CREAT|O_TRUNC)
+    if (f == NULL) { perror(filepath); exit(1); }
+    return f;
+}
 ```
-- **Le piège annoncé par la note.** Sans gestionnaire, `SIGALRM` garde son comportement **par défaut : terminer le processus**. Le programme meurt au bout de `nb` secondes, sans afficher `done.` (le shell affiche `Minuterie d'alerte`). Le gestionnaire vide sert uniquement à remplacer ce comportement par défaut.
-- **`SIG_IGN` ne marche pas non plus.** Un signal ignoré ne réveille pas `pause()`, qui ne se termine que si un **gestionnaire** a été exécuté.
-- **Limites.** Un autre signal attrapé réveille `pause()` plus tôt. Et si `SIGALRM` arrivait entre `alarm` et `pause`, on attendrait pour toujours : c'est le défaut de `hello_pause.c` signalé diapo 19. La solution est `sigsuspend` (voir `hello_sigsuspend.c` dans `cours/code/`).
+Avec `"w"`, un fichier absent est **créé** : l'erreur « n'existe pas » ne peut se produire qu'en lecture. En écriture, l'échec vient des droits ou d'un répertoire inexistant.
+
+**Q4 : ordre des appels.** Le shell découpe la ligne, puis met en place les **redirections avant de lancer** la commande. `> file.txt` est donc ouvert par le shell, dans le processus fils, **avant** le `exec` de sed. Ensuite seulement, sed ouvre `file.txt` en lecture et applique la substitution.
+Ordre fidèle : **`open_output`, puis `open_input`, puis `apply_sed`**.
+
+**Q5 : `main`.**
+```c
+int main(int argc, char* argv[]) {
+    if (argc != 2) {
+        fprintf(stderr, "usage: %s file\n", argv[0]);
+        exit(1);
+    }
+    FILE* output = open_output(argv[1]);   // la redirection > d'abord
+    FILE* input  = open_input(argv[1]);    // puis sed ouvre le fichier
+    apply_sed(input, output);
+    fclose(input);                         // clean up
+    fclose(output);
+    return 0;
+}
+```
+
+**Q6 : la troncature.** Ouvrir un fichier existant en écriture seule (`"w"`, ou `O_TRUNC` en flux noyau) le **tronque** : sa taille est ramenée à 0 octet et son contenu est perdu, avant même la première écriture.
+
+**Q7 : impact et défaut de la commande.** `open_output` tronque `file.txt` **avant** que `open_input` ne l'ouvre. Quand `apply_sed` lit, le fichier est déjà vide : `fread` renvoie 0 tout de suite, rien n'est écrit, et `file.txt` reste **vide**.
+Défaut de la commande : **elle efface le fichier au lieu de le modifier**. On ne peut pas lire et rediriger vers le même fichier dans une seule commande. Correctifs : passer par un fichier temporaire (`sed -e 's/x//g' file.txt > tmp && mv tmp file.txt`) ou `sed -i -e 's/x//g' file.txt`.
+
+Vérifié : `printf 'xaxbx\nyx\n' > file.txt ; ./sed_x file.txt` donne un fichier de **0 octet**.
+
+## Exercice 4 : wrapper en C
+
+```sh
+./iacmp 'chat roux' 'chat blanc' 'chat noir'
+chat blanc
+chat noir
+chat roux
+```
+
+Le code complété :
+```c
+setenv("IacmpDir",        "/pub/FISE_OSSE11/shell/iacmp",     1);
+setenv("LD_LIBRARY_PATH", "/pub/FISE_OSSE11/shell/iacmp/lib", 1);
+execv("/pub/FISE_OSSE11/shell/iacmp/iacmp", argv);
+fprintf(stderr, "%s: execv failed: %s\n", argv[0], strerror(errno));
+return 1;
+```
+
+- **`setenv`.** Le 3e argument (`1`) écrase la valeur si la variable existe déjà. L'environnement modifié est transmis par `execv`.
+- **`execv` reçoit `argv` tel quel.** Comme `argv[argc]` vaut `NULL`, ça marche quel que soit le nombre d'arguments. C'est l'équivalent C du `exec ... "$@"` du wrapper shell (TP3, exercice 2).
+- **Chemin complet obligatoire.** `execv` ne cherche pas dans le `PATH`, contrairement à `execvp`.
+- **Le code après `execv` ne s'exécute qu'en cas d'échec.** En cas de succès, il n'y a pas de retour.
+
+## Exercice 5 : `execl`, `dup`, `dup2`
+
+**Q1 : que fait `lire` ?**
+- `read(0, tab, 10)` lit **au plus 10 octets** sur le descripteur **0** (entrée standard) et les range dans `tab`.
+- `write(1, tab, nbCarLus)` les recopie sur le descripteur **1** (sortie standard).
+- Le message `lire(): nbCarLus = ...` est écrit avec `fprintf(stderr, ...)`, donc sur le descripteur **2**. C'est pour cela qu'il reste à l'écran quand on redirige `> data.out`.
+- 0 et 1 ne sont pas des fichiers précis : ce sont des numéros dans la table des flux du processus. Ils désignent ce que le shell y a mis (terminal, fichier, pipe).
+- `data.in` contient des lignes de 10 octets (9 lettres + `'\n'`). Chaque `lire()` recopie donc exactement une ligne.
+
+**Q2 : `lire.c`.** Le code est celui de l'énoncé.
+
+**Q3 : `lire3exec.c`.** Il appelle `lire()` deux fois, puis `execl("./lire", "lire", (char *)NULL)`.
+- **c. Comment sont transmis les flux lors de `execl` ?** La table des descripteurs fait partie du processus, et `exec` ne remplace que le code et les données (l'espace virtuel). Les descripteurs 0, 1 et 2 sont donc **hérités tels quels** : mêmes flux, **même curseur**.
+  - Le `lire()` de `./lire` reprend `data.in` là où les deux premiers se sont arrêtés (`ccccccccc`).
+  - Il écrit à la suite dans `data.out`.
+- **Piège.** Les tampons de la **libc**, eux, sont dans l'espace virtuel et sont **perdus** par `exec`. Si `lire()` utilisait `printf` sans `fflush`, les données en attente disparaîtraient. Ici, `lire()` utilise `write`, et `stderr` n'est pas tamponné, donc rien ne se perd.
+- `./lire` doit être dans le répertoire courant : `execl` ne cherche pas dans le `PATH`.
+
+**Q4 : `lire3a.c`.**
+```c
+int fin  = open(argv[1], O_RDONLY);
+int fout = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR);
+dup2(fin, 0);   // 0 accède au fichier argv[1]
+dup2(fout, 1);  // 1 accède au fichier argv[2]
+close(fin);  close(fout);   // plus utiles : les flux restent ouverts via 0 et 1
+```
+`dup2(old, new)` fait que `new` désigne le même flux que `old`, en fermant `new` s'il était ouvert. `lire()` ne change pas : il lit toujours le descripteur 0, mais 0 désigne maintenant le fichier. C'est exactement ce que fait le shell pour `< fichier` et `> fichier`.
+Les messages d'erreur du sujet (`cannot open '/ho/la/la' for writing: No such file or directory`) sont reproduits à l'identique, testés.
+
+**Q5 : `lire3b.c`.** Les `dup2` sont placés **après** le 1er `lire()`. Le 1er appel lit donc le pipe (`111111111`) et écrit à l'écran. Les deux suivants, dont celui de `./lire` qui hérite des descripteurs, travaillent sur les fichiers.
+
+**Q6 : `lire3c.c`.** Pour revenir aux flux d'origine, il faut les avoir **sauvegardés**. Une fois le `dup2` fait, plus aucun descripteur ne désigne le pipe ni le terminal.
+```c
+int save0 = dup(0);   // nouveau descripteur (le 1er libre) sur le même flux que 0
+int save1 = dup(1);
+dup2(fin, 0);  dup2(fout, 1);
+lire();               // 2e appel : sur les fichiers
+dup2(save0, 0);       // 0 redevient le pipe
+dup2(save1, 1);       // 1 redevient le terminal
+close(save0);  close(save1);
+execl("./lire", ...); // 3e appel : flux d'origine
+```
+Le 3e `lire()` lit `222222222`. Le pipe a gardé sa position : le 1er `lire()` en a consommé exactement 10 octets.
+
+## Exercice 6 : lecture d'un mot de passe
+
+**Q1 et Q2 : `readpasswd1.c`.**
+- La boucle `read(0, &c, 1)` s'arrête sur `'\n'`, `'\r'` ou à la fin du flux.
+- Seuls les 15 premiers caractères sont rangés, mais **tous** sont comptés.
+- Le `'\0'` final va dans `pass[15]` si `n >= 16`, et dans `pass[n]` sinon.
+
+```sh
+echo 0123456789abcdefghij | ./readpasswd1   # 20 caracteres lus, mot de passe = '0123456789abcde'
+```
+
+**Q3 à Q6 : `readpasswd.c`.**
+- `ttyname(0)` donne le chemin du terminal, par exemple `/dev/pts/3`. On l'ouvre en `O_RDWR`.
+- `system("/bin/stty raw -echo")` passe le terminal en mode raw sans écho. `stty` hérite de notre entrée standard, qui est ce terminal.
+- On écrit `password: `, on lit le mot de passe, puis `system("/bin/stty -raw echo")` remet le mode normal.
+- **Q4.** On fait `write(tty, "*", 1)` pour chaque caractère reçu, sauf le saut de ligne. En mode raw, `<ENTER>` envoie `'\r'` : c'est pour cela qu'on teste aussi `'\r'`.
+- **Q6.** Le caractère 127 correspond à backspace. S'il n'y a rien à effacer (`n == 0`), on l'ignore. Sinon, on fait `n -= 1` et on écrit `"\b \b"` : on recule, on écrase l'étoile par un espace, puis on recule encore.
+- **Toujours remettre le terminal en mode normal.** Sinon, le shell reste sans écho : on tape à l'aveugle. Pour réparer, taper `stty sane` puis `<ENTER>`.
+
+**Q5 : `echo mon-pass | ./a.out` permet-il d'entrer un mot de passe ?**
+- **Non.** L'entrée standard est un pipe, pas un terminal. `ttyname(0)` renvoie `NULL`, et le programme s'arrête avec `standard input is not a terminal`.
+- Sans ce test, `stty` échouerait de toute façon : il n'y a pas de terminal à configurer.
+- Ce comportement est voulu : un mot de passe doit être tapé par un humain, pas écrit dans un script ou dans l'historique du shell.
+- `readpasswd1`, lui, l'accepte : il n'utilise pas le terminal.
+
+**Pourquoi pas `execv`/`execl` au lieu de `system` ?** `exec` **remplace** le processus par `stty`, sans retour. Le programme serait terminé avant d'avoir lu le mot de passe. Il faudrait d'abord créer un **autre** processus pour y lancer `stty`, puis attendre sa fin : c'est `fork` + `exec` + `wait`, vu au cours suivant (TP5). C'est d'ailleurs ce que fait `system` en interne.
+
+## Exercice 7 : vérification du parenthésage (examen 2024-2025)
+
+```sh
+./check_parentheses2 file.txt      # error: line 4, column 2: ')' is unexpected
+./check_parentheses2 - < file.txt  # même chose sur l'entrée standard
+```
+Les trois exemples du sujet donnent exactement les messages attendus (testé).
+
+**Q1 : `check_parentheses.c`.**
+- Le programme lit chaque caractère avec `fread(&c, 1, 1, f)`.
+- Le compteur fait `+1` sur `'('` et `-1` sur `')'`.
+- S'il devient `< 0`, le programme affiche `error: ')' is unexpected` et s'arrête.
+- S'il est `> 0` à la fin, il affiche `error: '(' is unmatched`.
+- Les messages vont sur `stderr`.
+- Statuts : 0 si le parenthésage est correct, 1 s'il est incorrect, 2 pour un mauvais usage ou un fichier impossible à lire.
+
+**Q2 : ajouts pour la position d'une `')'` en trop.** Voir `check_parentheses2.c`.
+1. Deux variables : `int ligne = 1, col = 0;`.
+2. Pour chaque caractère lu, faire `col += 1` **avant** de le traiter.
+3. Après un `'\n'`, faire `ligne += 1; col = 0;`.
+4. Dans le message de l'étape (3), afficher `ligne` et `col` : c'est la position de la `')'` qui vient d'être lue.
+
+**Q3 : argument `"-"`.**
+```c
+FILE *f;
+if (strcmp(argv[1], "-") == 0)
+    f = stdin;                 // déjà ouvert : pas de fopen
+else
+    f = fopen(argv[1], "r");   // + test de NULL comme avant
+...
+if (f != stdin) fclose(f);     // on ne ferme que ce qu'on a ouvert
+```
+Le reste du code ne change pas, puisqu'il ne travaille que sur `f`.
+
+**Q4 : pourquoi une `'('` en trop est-elle plus difficile à situer ?**
+- Une `')'` en trop est détectée **au moment où on la lit** : sa position est la position courante.
+- Une `'('` en trop n'est détectée **qu'à la fin du fichier**, quand le compteur est encore `> 0`. Sa position est alors oubliée depuis longtemps.
+- De plus, on ne sait pas laquelle signaler : le compteur dit seulement *combien* de `'('` sont ouvertes, pas *lesquelles*. Dans `( ( )`, c'est la 1re qui n'est pas fermée, pas la 2e.
+
+**Solution : une pile de positions.**
+- Pour chaque `'('`, on **empile** sa position (ligne, colonne).
+- Pour chaque `')'`, on **dépile**, car elle ferme la `'('` la plus récente. Si la pile est vide, la `')'` est en trop.
+- À la fin, les positions restant dans la pile sont exactement celles des `'('` non fermées. On signale le sommet, la dernière ouverte : c'est `line 2, column 1` dans l'exemple.
+- La hauteur de la pile joue le rôle du compteur.
+
+Dans `check_parentheses2.c`, la pile est faite de deux tableaux alloués avec `malloc`. Quand elle est pleine, on alloue deux fois plus grand, on recopie et on libère l'ancienne zone.
+Relire le fichier à la fin ne marcherait pas avec `"-"` : un pipe ne se relit pas, puisque `lseek`/`fseek` y sont impossibles.
+
+---
+
+## Compléments (ancien sujet) : numérotation des lignes (examen 2023-2024)
+
+Cet exercice était l'ancien TP3 ex 3. Il n'est plus dans le sujet 2026, mais c'est un bon entraînement aux flux libc.
+
+```sh
+{ echo 'first line' ; echo 'second line' ; } | complements/numbering
+# 1       first line
+# 2       second line
+```
+
+**Q1 : `numbering.c`.**
+- Le programme lit un caractère à la fois avec `fread(&c, 1, 1, stdin)`.
+- Une variable `debut` vaut 1 quand le prochain caractère est le premier d'une ligne. Dans ce cas, on écrit d'abord `"%d\t"`.
+- Après un `'\n'`, on incrémente le numéro et on remet `debut` à 1.
+- Avec cette méthode, une ligne vide est numérotée elle aussi, et aucun numéro n'est écrit après le dernier `'\n'`.
+- `fread` renvoie 0 aussi bien en fin de fichier qu'en cas d'erreur. `feof` permet de faire la différence.
+
+**Q2 : lire un fichier passé en argument.** Voir `numbering-file.c`, qui marque chaque modification avec « Q2 ».
+1. `main(int argc, char *argv[])`, et vérifier que `argc == 2`.
+2. `FILE *f = fopen(argv[1], "r");`, puis tester `f == NULL` et afficher le message d'erreur avec `strerror(errno)`.
+3. Remplacer `stdin` par `f` dans `fread` et `feof`.
+4. Ajouter `fclose(f)` à la fin.

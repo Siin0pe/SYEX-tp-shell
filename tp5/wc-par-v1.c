@@ -1,5 +1,5 @@
 // usage    : wc-par-v1 f
-// fonction : exercice 3 Q1. wc -l parallèle avec 4 fils. Le père calcule
+// fonction : exercice 5 Q1. wc -l parallèle avec 4 fils. Le père calcule
 //            la taille sz de f, crée 4 fils et les attend. Le fils i
 //            compte les '\n' de la plage [i*sz/4, (i+1)*sz/4[ et affiche
 //            son résultat. C'est à l'utilisateur de faire la somme.

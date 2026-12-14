@@ -1,5 +1,5 @@
 // usage    : greeting
-// fonction : exercice 9 (examen 2017). Écrit "comment ca va ?" avec trois
+// fonction : ancien TP5, exercice 9 (examen 2017). Écrit "comment ca va ?" avec trois
 //            processus : le petit-fils écrit "comment", le fils " ca ", le
 //            père "va ?". L'ordre est garanti quel que soit l'ordonnancement :
 //            chacun attend (wait) que son fils ait écrit avant d'écrire.

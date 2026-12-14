@@ -1,5 +1,5 @@
 // usage    : wc-par f [N]
-// fonction : exercice 3 Q7. Comme wc-par-v3, mais avec N fils (4 par
+// fonction : exercice 2 Q2. Comme wc-par-v3, mais avec N fils (4 par
 //            défaut). Le fils i traite la plage [i*sz/N, (i+1)*sz/N[.
 //   statut : 0, 1 usage, 2 fichier illisible, 3 fork/pipe impossible
 //

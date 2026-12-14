@@ -1,5 +1,5 @@
 // usage    : hello_mutex
-// fonction : exercice 7 Q2. Comme hello_sleep.c, mais l'ordre 'h', "ell",
+// fonction : exercice 3 Q2. Comme hello_sleep.c, mais l'ordre 'h', "ell",
 //            'o', '\n' est GARANTI par un mutex et sans aucune attente
 //            arbitraire. Une variable partagée `etape` dit à qui c'est le
 //            tour d'écrire ; le mutex protège ses lectures/écritures.

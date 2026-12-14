@@ -11,7 +11,7 @@ Tout le code C compile sans avertissement avec `gcc -Wall -Wextra`, et a été t
 | `2025/` | 6 janvier 2025 | `OSSE11-Sujet.pdf` | commandes à corriger, `find -name`, check_parentheses (flux libc), tester (fork/exec/dup2/alarm/SIGCHLD) |
 | `2026/` | 19 janvier 2026 | `partiel_osse_2026.pdf` | script à corriger, `sed ... > même fichier` (troncature), 1234 (fork, pipe, SIGUSR1) |
 
-Les exercices identiques au TP3 renvoient à son corrigé : `numbering` (2024, ex 3) et `check_parentheses` (2025, ex 3).
+Les exercices repris dans les TP 2026 renvoient à leur corrigé : `numbering` (2024, ex 3) dans `tp4/complements/`, `check_parentheses` (2025, ex 3) = TP4 ex 7. Les corrigés de `tester` (2025, ex 4), `sed_x` (2026, ex 2) et `1234` (2026, ex 3) sont aussi recopiés dans `tp5/`, `tp4/` et `tp6/`.
 
 Révisions shell :
 - `cheatsheet_commandes.md` : une section par commande (arborescence de la syntaxe, options, exemples expliqués), les structures de script sh et une checklist « script à corriger ».

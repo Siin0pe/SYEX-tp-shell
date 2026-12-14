@@ -1,23 +1,28 @@
-// usage    : wc-par-v4 f
-// fonction : exercice 6 Q1. wc -l parallèle avec 4 THREADS (processus
-//            légers) au lieu de 4 fils. Chaque thread compte les '\n' de
-//            sa plage et RENVOIE son résultat (un long alloué par malloc).
-//            Le père récupère les 4 valeurs avec pthread_join, les libère
-//            et affiche la somme.
+// usage    : wc-par-v5 f
+// fonction : exercice 1 Q2. Comme wc-par-v4, mais les threads ne renvoient
+//            rien : chacun AJOUTE son compte à un compteur GLOBAL, protégé
+//            par un mutex pour qu'un seul thread le modifie à la fois.
 //   statut : 0, 1 usage, 2 fichier illisible, 3 thread impossible
 //
-// compilation : gcc -Wall -Wextra -pthread -o wc-par-v4 wc-par-v4.c
-// test        : wc -l /etc/services ; ./wc-par-v4 /etc/services
+// compilation : gcc -Wall -Wextra -pthread -o wc-par-v5 wc-par-v5.c
+// test        : wc -l /etc/services ; ./wc-par-v5 /etc/services
 
 #include <stdio.h>      // printf, fprintf
-#include <stdlib.h>     // exit, malloc, free
+#include <stdlib.h>     // exit
 #include <unistd.h>     // read, lseek, close
 #include <fcntl.h>      // open
-#include <pthread.h>    // pthread_create, pthread_join
+#include <pthread.h>    // pthread_create, pthread_join, pthread_mutex_*
 #include <string.h>     // strerror
 #include <errno.h>      // errno
 
 #define NTH 4
+
+// Variables globales : partagées par tous les threads du processus (même
+// espace mémoire). Avec fork, chaque fils aurait eu sa PROPRE copie et le
+// père n'aurait jamais vu les modifications.
+long total  = 0;
+int  erreur = 0;
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 
 // Compte les '\n' de la plage [begin, end[ du fichier file.
 // Renvoie -1 en cas d'erreur (message déjà affiché).
@@ -60,24 +65,28 @@ long count_newlines(const char* file, off_t begin, off_t end)
     return nl;
 }
 
-// Arguments d'un thread : pthread_create ne transmet qu'UN pointeur, on
-// regroupe donc tout dans une structure (comme dans le sujet).
 struct arg {
     char* file;
     off_t begin;
     off_t end;
 };
 
-// Routine d'un thread : prototype imposé void* f(void*).
 void* start_routine(void* p)
 {
-    struct arg* a = p;              // void* -> struct arg* : conversion implicite en C
-    // Le résultat doit survivre à la fin du thread : pas de variable
-    // locale (elle disparaît avec la pile du thread), mais malloc.
-    long* res = malloc(sizeof(long));
-    if (res != NULL)
-        *res = count_newlines(a->file, a->begin, a->end);
-    return res;                     // récupéré par pthread_join
+    struct arg* a = p;
+    // Le comptage, long, se fait SANS le mutex : les 4 threads travaillent
+    // vraiment en parallèle.
+    long nl = count_newlines(a->file, a->begin, a->end);
+
+    // Section critique, la plus courte possible. "total += nl" n'est pas
+    // atomique (lire total, ajouter, réécrire) : sans mutex, deux threads
+    // pourraient lire la même ancienne valeur, et un ajout serait perdu.
+    pthread_mutex_lock(&mutex);
+    if (nl == -1) erreur = 1;
+    else          total += nl;
+    pthread_mutex_unlock(&mutex);
+
+    return NULL;
 }
 
 int main(int argc, char* argv[])
@@ -100,15 +109,11 @@ int main(int argc, char* argv[])
     }
 
     pthread_t thids[NTH];
-    struct arg args[NTH];   // un jeu d'arguments PAR thread (pas une seule
-                            // variable réutilisée : elle serait modifiée
-                            // avant que le thread ait eu le temps de la lire)
-
+    struct arg args[NTH];
     for (int i = 0; i < NTH; i += 1) {
         args[i].file  = argv[1];
         args[i].begin = i * sz / NTH;
         args[i].end   = (i + 1) * sz / NTH;
-        // pthread_create renvoie 0 ou un code d'erreur (pas -1/errno)
         int e = pthread_create(&thids[i], NULL, start_routine, &args[i]);
         if (e != 0) {
             fprintf(stderr, "%s: pthread_create: %s\n", argv[0], strerror(e));
@@ -116,18 +121,9 @@ int main(int argc, char* argv[])
         }
     }
 
-    long total = 0;
-    int erreur = 0;
-    for (int i = 0; i < NTH; i += 1) {
-        void* r;
-        // pthread_join attend la fin du thread i (l'équivalent de wait)
-        // et range dans r le pointeur renvoyé par start_routine.
-        pthread_join(thids[i], &r);
-        long* res = r;
-        if (res == NULL || *res == -1) erreur = 1;
-        else                           total += *res;
-        free(res);          // le père libère ce que le thread a alloué
-    }
+    // On attend la fin de TOUS les threads avant de lire total
+    for (int i = 0; i < NTH; i += 1)
+        pthread_join(thids[i], NULL);
 
     if (erreur) {
         fprintf(stderr, "%s: résultat incomplet\n", argv[0]);

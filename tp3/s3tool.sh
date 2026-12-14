@@ -19,6 +19,9 @@ s36str() {
     fi
     # On teste les 6 ordres possibles des clés k1=$1, k2=$3, k3=$5.
     # "! a \> b" signifie "a <= b". -a = ET logique de test.
+    # Seul changement par rapport au sujet : echo "$2" au lieu de echo $2.
+    # Sans guillemets, 'chat  roux' perdrait un espace et '*' serait
+    # remplacé par les noms des fichiers du répertoire courant.
     # Cas k1 <= k2 <= k3
     if [ ! "$1" \> "$3" -a ! "$3" \> "$5" ] ; then
         echo "$2" ; echo "$4" ; echo "$6"

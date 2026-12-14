@@ -1,5 +1,5 @@
 // usage    : copie2fils            (lit le fichier "in", écrit dans "out")
-// fonction : exercice 8 (examen 2017), version CORRIGÉE du programme du
+// fonction : ancien TP5, exercice 8 (examen 2017), version CORRIGÉE du programme du
 //            sujet. Deux fils lisent "in" octet par octet et envoient ce
 //            qu'ils lisent dans un pipe. Le père recopie le pipe dans "out".
 //            Les corrections sont repérées par Q3.

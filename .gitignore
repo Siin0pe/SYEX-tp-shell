@@ -1,3 +1,7 @@
 *.pdf
 !cours/**/*.pdf
 !cours/*.pdf
+
+# documents du cours copiés de /pub, gardés en local
+sujets/
+fichiers/

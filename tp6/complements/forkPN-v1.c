@@ -1,5 +1,5 @@
 // usage    : forkPN-v1
-// fonction : exercice 4 Q4. Comme forkPN.c, mais tout le monde s'arrête sur
+// fonction : ancien TP5, exercice 4 Q4. Comme forkPN.c, mais tout le monde s'arrête sur
 //            une FIN DE FICHIER (et plus sur l'entier 0) : le père à la fin
 //            de son entrée standard (<CTRL-D>), les fils à la fin de leur
 //            pipe. Le père attend toujours ses fils avant de se terminer.

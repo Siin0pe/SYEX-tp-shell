@@ -5,7 +5,7 @@ Sujet : `../sujets/Partiel_OSSE_2023-2024.pdf`. Durée 1h30, quatre exercices in
 | Exercice | Fichier(s) | Rôle |
 |---|---|---|
 | 2 | `my_ocamlrun.sh` | wrapper de la figure 1 corrigé |
-| 3 | `../../tp3/numbering.c` `../../tp3/numbering-file.c` | même exercice que le TP3 (exercice 3) |
+| 3 | `../../tp4/complements/numbering.c` `../../tp4/complements/numbering-file.c` | ancien TP3 exercice 3 (compléments du TP4) |
 | 4 | `cat_while.c` | équivalent C de `cat \| while read line ...` |
 
 ```sh
@@ -99,7 +99,7 @@ prog.byte -bt        ->  ocamlrun recoit: prog.byte -bt            (-bt est un a
 
 ## Exercice 3 : `numbering` (flux libc)
 
-C'est l'exercice 3 du TP3 : `tp3/numbering.c` (Q3.1) et `tp3/numbering-file.c` (Q3.2).
+C'est l'ancien exercice 3 du TP3, rangé dans les compléments du TP4 : `tp4/complements/numbering.c` (Q3.1) et `tp4/complements/numbering-file.c` (Q3.2).
 
 **3.1** On lit caractère par caractère avec `fread(&c, 1, 1, stdin) == 1`. Un drapeau `debut` (initialisé à 1) indique qu'on est au début d'une ligne : on affiche alors `printf("%d\t", num)` avant le caractère. Ensuite, on recopie le caractère. Sur `'\n'`, on fait `num++` et `debut = 1`. À la fin, `feof(stdin)` distingue la fin de fichier d'une erreur. Cette méthode ne limite pas la longueur des lignes, et une dernière ligne sans `\n` est quand même numérotée.
 

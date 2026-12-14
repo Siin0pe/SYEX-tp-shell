@@ -1,5 +1,5 @@
 // usage    : forkPN-v2
-// fonction : exercice 4 Q5. Comme forkPN-v1.c, mais si un fils s'arrête
+// fonction : ancien TP5, exercice 4 Q5. Comme forkPN-v1.c, mais si un fils s'arrête
 //            avant la fin, le père le détecte, tue l'autre fils et se
 //            termine en l'indiquant sur stderr. Méthode : la solution 2 du
 //            sujet (tester l'erreur de write sur le pipe).
@@ -54,7 +54,7 @@ void pere(char* nickname, int pos[], int neg[]) {
     // Q5 : écrire dans un pipe sans lecteur envoie SIGPIPE, dont le
     // comportement par défaut est de TERMINER le processus : le père
     // mourrait sans rien dire. En l'ignorant, write renvoie -1 avec
-    // errno = EPIPE, et on peut réagir (table du TP4, exercice 2).
+    // errno = EPIPE, et on peut réagir (table du TP6, exercice 1).
     signal(SIGPIPE, SIG_IGN);
 
     while (1) {

@@ -1,252 +1,345 @@
-# TP3 : Flux (corrigé)
+# TP3 : Scripts Shell (corrigé)
 
-Tous les programmes sont en C, commentés ligne par ligne, et compilés sans avertissement avec `gcc -Wall -Wextra`.
-Ils ont été testés avec les commandes du sujet et les fichiers de `/pub/FISE_OSSE11/syscall`.
-Les numéros de diapos renvoient au cours `sys-trans2.pdf`.
+Sujet : `../sujets/tp3-suj.txt`. Exercices 1 à 7 obligatoires, 8 et 9 = sujets d'examen, 10 et 11 = compléments.
 
-**Uniquement les fonctions du cours.**
-- **Ce qu'on utilise :**
-  - flux noyau : `open`, `close`, `read`, `write`, `lseek`, `dup`, `dup2` (diapos 24 à 30) ;
-  - flux libc : `fopen`, `fclose`, `fread`, `fwrite`, `feof`, `fflush`, `fprintf` (diapos 40 à 47) ;
-  - divers : `setenv` (diapo 62), `system` (diapo 64), `malloc`/`free`, et `errno` + `strerror` pour les erreurs (diapos 17-18).
-- **Exceptions imposées par le sujet :** `fstat` (ex 1 Q3), `fseek`/`ftell` (ex 2), `execv` (ex 4), `execl` (ex 5) et `ttyname` (ex 6).
-- **Ce qu'on évite :** `stat` et `access` ne sont pas dans le cours. Pour vérifier un fichier, on regarde donc **l'échec des appels système eux-mêmes**. Ils renvoient -1 (ou `NULL`), et `errno` donne la raison précise.
+Tous les scripts sont en `sh` POSIX (sur les machines de l'école, `/bin/sh` est `dash`), commentés ligne par ligne.
+Testés sous Ubuntu (WSL, `dash`) avec une copie de `/pub/FISE_OSSE11/shell` (`../fichiers/shell`).
+Les chemins `/pub/FISE_OSSE11/...` sont gardés comme dans le sujet.
 
-Format des erreurs, comme dans le cours (diapo 18) :
-```c
-fprintf(stderr, "%s: Fatal: ...: %s\n", argv[0], ..., strerror(errno));
-return 1;
-```
-
-## Compilation
-
+Installation :
 ```sh
-# Exercices sans lire.c
-for p in delLastByte delLastByte-v2 delLastByte-libc numbering numbering-file \
-         iacmp readpasswd1 readpasswd check_parentheses check_parentheses2 ; do
-    gcc -Wall -Wextra -o $p $p.c
-done
-# Exercice 5 : chaque programme est lié avec lire.c fourni
-for p in lire lire3exec lire3a lire3b lire3c ; do
-    gcc -Wall -Wextra -o $p /pub/FISE_OSSE11/syscall/lire.c $p.c
-done
+mkdir -pv ~/OSSE11/bin                   # -p : crée aussi les parents, pas d'erreur s'il existe
+cp -v tp3/* ~/OSSE11/bin/                # copie les scripts
+chmod -v u+x ~/OSSE11/bin/*              # droit d'exécution pour le propriétaire
+export PATH="$HOME/OSSE11/bin:$PATH"     # PAS d'espace autour du =
 ```
 
-## Fichiers
+Les scripts qui en appellent d'autres (`punition3.sh`, `punition.sh`) ou qui sourcent une bibliothèque (`s3*`, `factdiv`) cherchent ces fichiers dans leur propre répertoire avec `$(dirname "$0")`. Ils marchent donc depuis n'importe quel répertoire courant.
 
-| Exercice | Fichier(s) | Rôle |
-|---|---|---|
-| 1 | `delLastByte.c` `delLastByte-v2.c` | enlever le dernier octet (flux noyau, `lseek` puis `fstat`) |
-| 2 | `delLastByte-libc.c` | idem en flux libc |
-| 3 | `numbering.c` `numbering-file.c` | numéroter les lignes (examen 2023-2024) |
-| 4 | `iacmp.c` | wrapper avec `setenv` et `execv` |
-| 5 | `lire.c` `lire3exec.c` `lire3a.c` `lire3b.c` `lire3c.c` | `execl`, `dup`, `dup2` |
-| 6 | `readpasswd1.c` `readpasswd.c` | lecture d'un mot de passe |
-| 7 | `check_parentheses.c` `check_parentheses2.c` | vérifier le parenthésage (examen 2024-2025) |
+| Exercice | Fichier(s) |
+|---|---|
+| 1 | `punition1.sh` `punition2.sh` `punition3.sh` `punition.sh` |
+| 2 | `iacmp` |
+| 3 | `sortarg1` `sortarg2` `sortarg3` `sortarg4` |
+| 4 | `s3tool.sh` (à sourcer) |
+| 5 | `s3s` `s3e` `s3f` `s3d` `s3f1m` |
+| 6 | `sleepsort` |
+| 7 | `pidfiles` |
+| 8 | `util.sh` `factdiv` |
+| 9 | `extract.sh` `extract2.sh` |
+| 10 | `cce` `hello.c` |
+| 11 | `shzip` |
+
+Rappels utilisés partout :
+- `"$1"`, `"$@"` entre guillemets : un argument avec espaces (`'chat roux'`) reste **un seul** argument.
+- Message d'erreur sur la sortie d'erreur : `echo "..." 1>&2` (ou `>&2`). Puis `exit n` avec `n ≠ 0`.
+- `$#` = nombre d'arguments, `$?` = statut de la dernière commande, `$$` = PID du shell.
 
 ---
 
-## Exercice 1 : flux noyau
+## Exercice 1 : Premiers scripts
 
+**1.** Créer le répertoire et copier le script :
 ```sh
-printf 'abc\n' > t
-./delLastByte t ; od -c t        # a b c   (le '\n' a disparu)
-./delLastByte /nonexist          # ... for writing: No such file or directory
-./delLastByte /tmp               # ... for writing: Is a directory
+mkdir -pv ~/OSSE11/bin
+cp /pub/FISE_OSSE11/shell/punition1.sh ~/OSSE11/bin
 ```
 
-**Q1 : `delLastByte.c`.** Il suit les étapes a à g de l'énoncé. Les vérifications sur `f` se font **sans `stat` ni `access`** :
-
-| Défaut de `f` | Détecté par | `strerror(errno)` |
-|---|---|---|
-| n'existe pas | `open(f, O_WRONLY)` | No such file or directory |
-| pas le droit w | `open(f, O_WRONLY)` | Permission denied |
-| répertoire | `open(f, O_WRONLY)` | Is a directory |
-| pas le droit r | `open(f, O_RDONLY)` | Permission denied |
-| pas régulier (FIFO, tty) | `lseek` (diapo 21 : seulement sur un flux qui le supporte) | Illegal seek |
-| vide | `t == 0` | |
-
-- **Pourquoi tester l'écriture en premier ?** Le test se fait avec `open(f, O_WRONLY)`, **sans `O_TRUNC`**, ce qui ne modifie pas le fichier. Si on ne découvrait l'absence du droit w qu'à l'étape e, ce ne serait pas grave non plus : l'`open` avec `O_TRUNC` échouerait avant de vider quoi que ce soit.
-- **Ne jamais vider le fichier si la lecture a échoué.** On vérifie que `read` a bien renvoyé `t-1` **avant** la réouverture avec `O_TRUNC`. Sinon, on perdrait le contenu.
-- **Limite.** Sur une FIFO, `open` est **bloquant** (diapo 20) : il attend qu'un autre processus ouvre l'autre bout. Le programme reste donc bloqué au lieu d'afficher « not a regular file ». C'est sans conséquence pour le TP, où `f` est un fichier ordinaire.
-
-**Q3 : `fstat` (`delLastByte-v2.c`).** Comme pour `scanf`, on passe **l'adresse** d'une variable que la fonction remplit :
-```c
-struct stat st;
-fstat(fd, &st);          // remplit st
-off_t t = st.st_size;    // taille en octets
-```
-Bonus : `st.st_mode` donne le type du fichier. `S_ISREG(st.st_mode)` vérifie proprement qu'il est régulier, au lieu de compter sur l'échec de `lseek`.
-
-## Exercice 2 : flux libc
-
-`delLastByte-libc.c` fait le même travail avec les équivalents libc :
-
-| Noyau | libc |
-|---|---|
-| `open(f, O_RDONLY)` | `fopen(f, "r")` |
-| `open(f, O_WRONLY \| O_TRUNC)` | `fopen(f, "w")` |
-| test lecture + écriture | `fopen(f, "r+")` : rw, sans troncature ni création (diapo 42) |
-| `lseek(fd, 0, SEEK_END)` | `fseek(fp, 0, SEEK_END)` puis `ftell(fp)` |
-| `read(fd, tab, t-1)` | `fread(tab, t-1, 1, fp)` : renvoie le nombre d'**éléments** (1 attendu) |
-| `close(fd)` | `fclose(fp)` |
-
-Point important : `fwrite` écrit dans le **tampon** de la libc. Le vrai `write` n'a lieu qu'au `fclose` (diapo 43). Une erreur d'écriture, comme un disque plein, n'est donc visible **qu'au retour de `fclose`**, et c'est pour ça qu'on le teste.
-
-## Exercice 3 : numérotation des lignes (examen 2023-2024)
-
+**2.** Tester :
 ```sh
-{ echo 'first line' ; echo 'second line' ; } | ./numbering
-# 1       first line
-# 2       second line
+sh ~/OSSE11/bin/punition1.sh 3 'It works!'     # 3 lignes "It works!"
 ```
+`'It works!'` entre quotes simples : un seul argument, et le `!` n'est pas interprété par bash.
 
-**Q1 : `numbering.c`.**
-- Le programme lit un caractère à la fois avec `fread(&c, 1, 1, stdin)`.
-- Une variable `debut` vaut 1 quand le prochain caractère est le premier d'une ligne. Dans ce cas, on écrit d'abord `"%d\t"`.
-- Après un `'\n'`, on incrémente le numéro et on remet `debut` à 1.
-- Avec cette méthode, une ligne vide est numérotée elle aussi, et aucun numéro n'est écrit après le dernier `'\n'`.
-- `fread` renvoie 0 aussi bien en fin de fichier qu'en cas d'erreur. `feof` permet de faire la différence (diapos 44-45).
+**3.** `punition2.sh n m word` : deux boucles `while` imbriquées. La boucle interne écrit `m` fois le mot avec `echo -n` (pas de saut de ligne), un espace entre deux mots. La boucle externe termine chaque ligne par `echo`.
 
-**Q2 : lire un fichier passé en argument.** Voir `numbering-file.c`, qui marque chaque modification avec « Q2 ».
-1. `main(int argc, char *argv[])`, et vérifier que `argc == 2`.
-2. `FILE *f = fopen(argv[1], "r");`, puis tester `f == NULL` et afficher le message d'erreur avec `strerror(errno)`.
-3. Remplacer `stdin` par `f` dans `fread` et `feof`.
-4. Ajouter `fclose(f)` à la fin.
+**4.** `punition3.sh n m word` : une seule boucle construit la chaîne `"word word ... word"`, puis `sh punition1.sh "$n" "$str"` l'écrit `n` fois.
+`"$str"` entre guillemets : la ligne contient des espaces, elle doit rester un seul argument pour `punition1.sh`.
+Différence avec l'aide du sujet : l'aide écrit `str="$str $w"` dès le premier tour, donc la ligne commence par un espace. Le corrigé évite cet espace.
 
-## Exercice 4 : wrapper en C
+**5.** `punition.sh` : aucune boucle. Un `if / elif` sur `$#` choisit `n`, `m` et `w`, puis appelle `punition3.sh`. Plus de 3 arguments : message d'usage sur stderr et `exit 1`.
 
+**6.** Tests :
 ```sh
-./iacmp 'chat roux' 'chat blanc' 'chat noir'
+sh ~/OSSE11/bin/punition.sh            # 10 lignes de 3 fois la phrase
+sh ~/OSSE11/bin/punition.sh 3 5 '*'    # 3 lignes "* * * * *"
 ```
+- `'*'` doit être entre quotes. Sinon le shell remplace `*` par les noms des fichiers du répertoire courant avant de lancer le script.
+- Le sujet affiche `*****`, mais l'énoncé de la question 3 demande des mots séparés par un espace. Le corrigé écrit donc `* * * * *`.
 
-Le code complété :
-```c
-setenv("IacmpDir",        "/pub/FISE_OSSE11/shell/iacmp",     1);
-setenv("LD_LIBRARY_PATH", "/pub/FISE_OSSE11/shell/iacmp/lib", 1);
-execv("/pub/FISE_OSSE11/shell/iacmp/iacmp", argv);
-fprintf(stderr, "%s: execv failed: %s\n", argv[0], strerror(errno));
-return 1;
-```
+## Exercice 2 : Mise en place d'un wrapper
 
-- **`setenv`.** Le 3e argument (`1`) écrase la valeur si la variable existe déjà. L'environnement modifié est transmis par `execv` (diapo 62).
-- **`execv` reçoit `argv` tel quel.** Comme `argv[argc]` vaut `NULL`, ça marche quel que soit le nombre d'arguments. C'est l'équivalent C du `exec ... "$@"` du TP2.
-- **Chemin complet obligatoire.** `execv` ne cherche pas dans le `PATH`, contrairement à `execvp` (diapo 57).
-- **Le code après `execv` ne s'exécute qu'en cas d'échec.** En cas de succès, il n'y a pas de retour (diapo 56).
-
-## Exercice 5 : `execl`, `dup`, `dup2`
-
-**Q1 : que fait `lire` ?**
-- `read(0, tab, 10)` lit **au plus 10 octets** sur le descripteur **0** (entrée standard) et les range dans `tab`.
-- `write(1, tab, nbCarLus)` les recopie sur le descripteur **1** (sortie standard).
-- Le message `lire(): nbCarLus = ...` est écrit avec `fprintf(stderr, ...)`, donc sur le descripteur **2**. C'est pour cela qu'il reste à l'écran quand on redirige `> data.out`.
-- 0 et 1 ne sont pas des fichiers précis : ce sont les numéros de la table des flux du processus (diapo 24). Ils désignent ce que le shell y a mis (terminal, fichier, pipe).
-- `data.in` contient des lignes de 10 octets (9 lettres + `'\n'`). Chaque `lire()` recopie donc exactement une ligne.
-
-**Q2 : `lire.c`.** Le code est celui de l'énoncé.
-
-**Q3 : `lire3exec.c`.** Il appelle `lire()` deux fois, puis `execl("./lire", "lire", (char *)NULL)`.
-- **c. Comment sont transmis les flux lors de `execl` ?** La table des descripteurs fait partie du processus, et `exec` ne remplace que le code et les données (l'espace virtuel). Les descripteurs 0, 1 et 2 sont donc **hérités tels quels** : mêmes flux, **même curseur**.
-  - Le `lire()` de `./lire` reprend `data.in` là où les deux premiers se sont arrêtés (`ccccccccc`).
-  - Il écrit à la suite dans `data.out`.
-- **Piège.** Les tampons de la **libc**, eux, sont dans l'espace virtuel et sont **perdus** par `exec`. Si `lire()` utilisait `printf` sans `fflush`, les données en attente disparaîtraient. Ici, `lire()` utilise `write`, et `stderr` n'est pas tamponné (diapo 47), donc rien ne se perd.
-- `./lire` doit être dans le répertoire courant : `execl` ne cherche pas dans le `PATH`.
-
-**Q4 : `lire3a.c`.**
-```c
-int fin  = open(argv[1], O_RDONLY);
-int fout = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR);
-dup2(fin, 0);   // 0 accède au fichier argv[1]
-dup2(fout, 1);  // 1 accède au fichier argv[2]
-close(fin);  close(fout);   // plus utiles : les flux restent ouverts via 0 et 1
-```
-`dup2(old, new)` fait que `new` désigne le même flux que `old`, en fermant `new` s'il était ouvert (diapo 30). `lire()` ne change pas : il lit toujours le descripteur 0, mais 0 désigne maintenant le fichier. C'est exactement ce que fait le shell pour `< fichier` et `> fichier`.
-
-**Q5 : `lire3b.c`.** Les `dup2` sont placés **après** le 1er `lire()`. Le 1er appel lit donc le pipe (`111111111`) et écrit à l'écran. Les deux suivants, dont celui de `./lire` qui hérite des descripteurs, travaillent sur les fichiers.
-
-**Q6 : `lire3c.c`.** Pour revenir aux flux d'origine, il faut les avoir **sauvegardés**. Une fois le `dup2` fait, plus aucun descripteur ne désigne le pipe ni le terminal.
-```c
-int save0 = dup(0);   // nouveau descripteur (le 1er libre) sur le même flux que 0
-int save1 = dup(1);
-dup2(fin, 0);  dup2(fout, 1);
-lire();               // 2e appel : sur les fichiers
-dup2(save0, 0);       // 0 redevient le pipe
-dup2(save1, 1);       // 1 redevient le terminal
-close(save0);  close(save1);
-execl("./lire", ...); // 3e appel : flux d'origine
-```
-Le 3e `lire()` lit `222222222`. Le pipe a gardé sa position : le 1er `lire()` en a consommé exactement 10 octets.
-
-## Exercice 6 : lecture d'un mot de passe
-
-**Q1 et Q2 : `readpasswd1.c`.**
-- La boucle `read(0, &c, 1)` s'arrête sur `'\n'`, `'\r'` ou à la fin du flux.
-- Seuls les 15 premiers caractères sont rangés, mais **tous** sont comptés.
-- Le `'\0'` final va dans `pass[15]` si `n >= 16`, et dans `pass[n]` sinon.
-
+**1.** Affectations en préfixe de la commande. Elles ne valent que pour cette commande, l'environnement du terminal ne change pas :
 ```sh
-echo 0123456789abcdefghij | ./readpasswd1   # 20 caracteres lus, mot de passe = '0123456789abcde'
+LD_LIBRARY_PATH=/pub/FISE_OSSE11/shell/iacmp/lib \
+IacmpDir=/pub/FISE_OSSE11/shell/iacmp \
+/pub/FISE_OSSE11/shell/iacmp/iacmp 'chat roux' 'chat blanc' 'chat noir'
 ```
+Le `\` en fin de ligne échappe le saut de ligne : la commande continue sur la ligne suivante.
 
-**Q3 à Q6 : `readpasswd.c`.**
-- `ttyname(0)` donne le chemin du terminal, par exemple `/dev/pts/3`. On l'ouvre en `O_RDWR`.
-- `system("/bin/stty raw -echo")` passe le terminal en mode raw sans écho. `stty` hérite de notre entrée standard, qui est ce terminal.
-- On lit le mot de passe, puis `system("/bin/stty -raw echo")` remet le mode normal.
-- **Q4.** On fait `write(tty, "*", 1)` pour chaque caractère reçu, sauf le saut de ligne. En mode raw, `<ENTER>` envoie `'\r'` : c'est pour cela qu'on teste aussi `'\r'`.
-- **Q6.** Le caractère 127 correspond à backspace. S'il n'y a rien à effacer (`n == 0`), on l'ignore. Sinon, on fait `n -= 1` et on écrit `"\b \b"` : on recule, on écrase l'étoile par un espace, puis on recule encore.
-- **Toujours remettre le terminal en mode normal.** Sinon, le shell reste sans écho : on tape à l'aveugle. Pour réparer, taper `stty sane` puis `<ENTER>`.
+**2.** `export VAR=valeur` : la variable est transmise à toutes les commandes lancées ensuite depuis ce shell. Elle disparaît à la fermeture du terminal.
 
-**Q5 : `echo mon-pass | ./a.out` permet-il d'entrer un mot de passe ?**
-- **Non.** L'entrée standard est un pipe, pas un terminal. `ttyname(0)` renvoie `NULL`, et le programme s'arrête avec `standard input is not a terminal`.
-- Sans ce test, `stty` échouerait de toute façon : il n'y a pas de terminal à configurer.
-- Ce comportement est voulu : un mot de passe doit être tapé par un humain, pas écrit dans un script ou dans l'historique du shell.
-- `readpasswd1`, lui, l'accepte : il n'utilise pas le terminal.
+**3.** Script `iacmp` :
+- deux `export` configurent l'environnement ;
+- `exec /pub/FISE_OSSE11/shell/iacmp/iacmp "$@"` remplace le shell par le vrai programme. Pas de processus en plus, et le statut du programme devient celui du script ;
+- `"$@"` transmet les arguments intacts.
 
-**Pourquoi pas `execv`/`execl` au lieu de `system` ?** `exec` **remplace** le processus par `stty`, et il n'y a pas de retour. Le programme serait terminé avant d'avoir lu le mot de passe. Il faudrait d'abord créer un **autre** processus pour y lancer `stty`, puis attendre sa fin : c'est `fork` + `exec` + `wait`, vu au cours suivant. C'est d'ailleurs ce que fait `system` en interne.
+**4.** Appeler simplement `iacmp` :
+- `export PATH="$HOME/OSSE11/bin:$PATH"` : le shell cherche aussi les commandes dans `~/OSSE11/bin`, en premier.
+- `Permission denied` : le fichier n'a pas le droit `x`. On le donne avec `chmod u+x ~/OSSE11/bin/iacmp`.
+- Le système lit alors la première ligne `#!/bin/sh` et lance `/bin/sh ~/OSSE11/bin/iacmp args...`.
+- Pour rendre le `PATH` permanent, il faudrait mettre l'`export` dans `~/.bashrc` (le sujet demande de ne pas le faire).
 
-## Exercice 7 : vérification du parenthésage (examen 2024-2025)
+Remarque de test : le binaire fourni a le chemin `/pub/FISE_OSSE11/shell/iacmp` compilé en dur. Il plante (`Segmentation fault`) si ce répertoire n'existe pas. Hors de l'école, il faut le recompiler avec `src/comp.sh`.
 
+## Exercice 3 : Boucles, shift, set
+
+**1.** `sortarg1` :
+- a. `for s in "$@" ; do echo "$s" ; done > /tmp/1` : un argument par ligne. La redirection après `done` vaut pour toute la boucle.
+- b. `sort /tmp/1 > /tmp/2`.
+- c. `while read ligne ; do echo -n ... ; done < /tmp/2` : relit les lignes et les écrit sur une seule ligne, séparées par un espace. Un `echo` final termine la ligne.
 ```sh
-./check_parentheses2 file.txt      # error: line 4, column 2: ')' is unexpected
-./check_parentheses2 - < file.txt  # même chose sur l'entrée standard
+sh ~/OSSE11/bin/sortarg1 'chat roux' 'chat blanc' 'chat noir'   # chat blanc chat noir chat roux
 ```
 
-**Q1 : `check_parentheses.c`.**
-- Le programme lit chaque caractère avec `fread(&c, 1, 1, f)`.
-- Le compteur fait `+1` sur `'('` et `-1` sur `')'`.
-- S'il devient `< 0`, le programme affiche `error: ')' is unexpected` et s'arrête.
-- S'il est `> 0` à la fin, il affiche `error: '(' is unmatched`.
-- Les messages vont sur `stderr`.
-- Statuts : 0 si le parenthésage est correct, 1 s'il est incorrect, 2 pour un mauvais usage ou un fichier impossible à lire.
+**2.** `sortarg2` : même chose avec des pipes : `for ... done | sort | { while read ... done ; echo ; }`.
+Le groupe `{ }` après le dernier `|` tourne dans un sous-processus. Ce n'est pas gênant : la variable `first` n'est utilisée qu'à l'intérieur du groupe.
 
-**Q2 : ajouts pour la position d'une `')'` en trop.** Voir `check_parentheses2.c`.
-1. Deux variables : `int ligne = 1, col = 0;`.
-2. Pour chaque caractère lu, faire `col += 1` **avant** de le traiter.
-3. Après un `'\n'`, faire `ligne += 1; col = 0;`.
-4. Dans le message de l'étape (3), afficher `ligne` et `col`. C'est la position de la `')'` qui vient d'être lue.
+**3.** `sortarg3` : tant que `$# > 0`, on cherche le minimum (comparaison `[ "$s" \< "$min" ]`), on construit `args` avec tous les autres, on écrit le minimum, puis `set -- $args`.
 
-**Q3 : argument `"-"`.**
-```c
-FILE *f;
-if (strcmp(argv[1], "-") == 0)
-    f = stdin;                 // déjà ouvert : pas de fopen
-else
-    f = fopen(argv[1], "r");   // + test de NULL comme avant
-...
-if (f != stdin) fclose(f);     // on ne ferme que ce qu'on a ouvert
+**Pourquoi les si doivent-ils être sans espace ?** Les arguments restants sont collés dans **une seule chaîne** `args`, séparés par des espaces. `set -- $args` (sans guillemets) redécoupe cette chaîne **sur les espaces**. On ne distingue plus l'espace entre deux arguments de l'espace dans un argument.
+Exemple vérifié : `sh sortarg3 'z a' 'y b'` affiche `y b a z`. Le premier minimum `y b` sort correctement, puis `'z a'` est coupé en `z` et `a`.
+
+**4.** `sortarg4` (variante récursive) : le script écrit le minimum, puis `exec sh "$0" $args`. Il se relance lui-même sur les arguments restants. Il s'arrête quand `$# = 0` (il écrit alors le saut de ligne final). `exec` évite d'empiler un processus par appel.
+
+## Exercice 4 : Fonctions, if, . (source)
+
+**1.** `s36str` est recopiée dans `s3tool.sh`. Seul changement : `echo "$2"` au lieu de `echo $2`. Sans guillemets, un `*` serait remplacé par des noms de fichiers et les espaces multiples seraient perdus.
+
+**2.** Rendre la fonction disponible dans le shell courant :
+```sh
+s36str cc 33 bb 22 aa 11      # command not found : la fonction n'existe pas encore
+. ~/OSSE11/bin/s3tool.sh      # ou "source" en bash ; "." marche aussi en sh
+s36str cc 33 bb 22 aa 11      # 11 22 33
+s36str cc bb aa               # aa bb cc
 ```
-Le reste du code ne change pas, puisqu'il ne travaille que sur `f`.
+Pourquoi sourcer et pas exécuter ? `sh s3tool.sh` lance un **autre** shell. Les fonctions y sont définies puis perdues à sa fin. Sourcer fait lire le fichier par le shell **courant**.
 
-**Q4 : pourquoi une `'('` en trop est-elle plus difficile à situer ?**
-- Une `')'` en trop est détectée **au moment où on la lit** : sa position est la position courante.
-- Une `'('` en trop n'est détectée **qu'à la fin du fichier**, quand le compteur est encore `> 0`. Sa position est alors oubliée depuis longtemps.
-- De plus, on ne sait pas laquelle signaler : le compteur dit seulement *combien* de `'('` sont ouvertes, pas *lesquelles*. Dans `( ( )`, c'est la 1re qui n'est pas fermée, pas la 2e.
+**3.** `s36int` : même structure, mais avec `-le` (comparaison d'entiers) au lieu de `\>` (comparaison de chaînes). Après chaque modification de `s3tool.sh`, il faut le sourcer à nouveau.
+```sh
+s36int 01 03 2                # 01 2 03 (en chaînes, on aurait 01 03 2)
+```
 
-**Solution : une pile de positions.**
-- Pour chaque `'('`, on **empile** sa position (ligne, colonne).
-- Pour chaque `')'`, on **dépile**, car elle ferme la `'('` la plus récente. Si la pile est vide, la `')'` est en trop.
-- À la fin, les positions restant dans la pile sont exactement celles des `'('` non fermées. On signale le sommet, la dernière ouverte : c'est `line 2, column 1` dans l'exemple.
-- La hauteur de la pile joue le rôle du compteur.
+**4.** `isInt` ajoutée telle quelle.
+```sh
+isInt -01 ; echo $?                                     # 0
+isInt a01b ; echo $?                                    # 1
+if isInt -1 ; then echo 'oui' ; else echo 'non' ; fi   # oui
+```
+Une fonction renvoie le statut de sa dernière commande, ici `test -z "$m"`. Elle s'utilise donc directement dans un `if`.
 
-Dans `check_parentheses2.c`, la pile est faite de deux tableaux alloués avec `malloc`. Quand elle est pleine, on alloue deux fois plus grand, on recopie et on libère l'ancienne zone.
-Relire le fichier à la fin ne marcherait pas avec `"-"` : un pipe ne se relit pas, puisque `lseek`/`fseek` y sont impossibles.
+**5.** Fonctionnement : `sed -r -e '1s/[+-]?[0-9]+//'` supprime, sur la ligne 1, la **première** suite « signe facultatif + au moins un chiffre ». S'il ne reste rien (`test -z`), la chaîne n'était qu'un entier. Sinon (`a01b` donne `ab`), ce n'en est pas un.
+**Défaut principal : la chaîne vide est acceptée.** `isInt "" ; echo $?` affiche `0` (vérifié) : rien à supprimer, il ne reste rien.
+Autres défauts : `local` n'est pas du POSIX strict (mais `dash` et `bash` l'acceptent) ; un nombre de plus de 19 chiffres est accepté mais dépasse les entiers 64 bits du shell.
+
+## Exercice 5 : Utilisation de s3tool.sh
+
+Méthode commune aux 5 scripts :
+1. `. "$(dirname "$0")/s3tool.sh"` : source la bibliothèque rangée à côté du script (`.` car `source` n'existe pas en `sh`).
+2. Vérifier les arguments. En cas d'erreur : message sur stderr (`1>&2`) puis `exit n`.
+3. Calculer une **clé** par argument, puis appeler `s36int k1 v1 k2 v2 k3 v3` (clés entières) ou `s36str` (clés chaînes).
+
+Codes de retour (conformes aux exemples du sujet) :
+
+| Script | 1 | 2 | 3 |
+|---|---|---|---|
+| `s3s` | mauvais nombre d'arguments | | |
+| `s3e` | mauvais nombre d'arguments | argument non entier | |
+| `s3f` | mauvais nombre d'arguments | fichier inexistant | pas un fichier régulier |
+| `s3d` | mauvais nombre d'arguments | pas un répertoire | |
+| `s3f1m` | mauvais nombre d'arguments | fichier inexistant | fichier illisible |
+
+**1.** `s3s` : vérifie `$# -eq 3`, puis `s36str "$1" "$2" "$3"`.
+
+**2.** `s3e` : boucle `for a in "$@"` avec `if ! isInt "$a"` (le `!` inverse le statut), puis `s36int "$1" "$2" "$3"`.
+
+**3.** `s3f` : `[ -e ]` (existe), puis `[ -f ]` (fichier régulier). Clé = taille, `stat -c '%s' "$f"`.
+```sh
+sh s3f /lib /dev /tmp ; echo $?          # error: '/lib' is not a regular file / 3
+cd /pub/FISE_OSSE11/shell/s3/petit
+sh ~/OSSE11/bin/s3f grand moyen corrige  # error: 'corrige' does not exist / 2
+sh ~/OSSE11/bin/s3f grand moyen petit    # petit grand moyen
+```
+
+**4.** `s3d` : `[ -d ]` (existe et est un répertoire). Clé = `find "$d" | wc -l`, une ligne par fichier de l'arborescence. `find` compte aussi le répertoire de départ : +1 pour tous, l'ordre ne change pas. `2> /dev/null` cache les erreurs de droits (`/dev`, `/lib`).
+```sh
+( cd /pub/FISE_OSSE11/shell/s3 ; sh ~/OSSE11/bin/s3d grand moyen petit )   # petit moyen grand
+```
+
+**5.** `s3f1m` : `[ -e ]` puis `[ -r ]` (lisible). Clé = 2e mot de la 1re ligne, avec `read w1 k r < "$f"` : `read` met le 1er mot dans `w1`, le 2e dans `k`, le reste dans `r`.
+Piège : `cat "$f" | read w1 k r` ne marche pas. Avec le pipe, `read` tourne dans un sous-processus et `k` est perdue.
+```sh
+sh s3f1m /etc/group /etc/group /etc/shadow ; echo $?   # error: '/etc/shadow' is not readable / 3
+```
+
+## Exercice 6 : sleep sort
+
+**1.** Script `sleepsort` : pour chaque `n`, `{ sleep "$n" ; echo "$n" ; } &`, puis `wait` autant de fois qu'il y a d'arguments.
+```sh
+time sh sleepsort 3 1 2      # 1 2 3, real ≈ 3 s (vérifié : 3,1 s)
+```
+
+**2.** Sans `{ }` ni `;` final, la ligne devient `sleep n ; echo n &`. Le `&` ne porte plus que sur `echo`. Chaque `sleep` s'exécute en avant-plan, l'un après l'autre. Les nombres sortent dans l'ordre des arguments (non triés), après un temps égal à la **somme** des ni.
+
+**3.** Temps d'exécution : environ **max(ni)** secondes, car tous les `sleep` tournent en parallèle. Deux nombres très proches peuvent sortir dans le désordre : l'algorithme n'est pas fiable.
+
+**4.** `wait` attend la fin des processus lancés en arrière-plan. Sans lui, le script se termine tout de suite : le prompt revient, et les nombres s'affichent plus tard par-dessus. Dans un pipe (`sleepsort 3 1 2 | ...`), la commande suivante verrait la fin du flux trop tôt.
+Remarque : un seul `wait` sans argument attend déjà **tous** les fils. Les k appels demandés par le sujet ne gênent pas.
+
+## Exercice 7 : Script, find, stat, sort
+
+**1.** Script `pidfiles dir` :
+- vérifications : exactement un argument, et `[ -d "$dir" ]` ;
+- a. `find "$dir" -type f -exec stat -c '%U %s' {} +` écrit une ligne « propriétaire taille » par fichier régulier, dans un fichier temporaire `/tmp/pidfiles.$$` (`$$` = PID, nom unique) ;
+- b. `cut -d ' ' -f 1 "$tmp" | sort -u` : liste des utilisateurs sans doublon ;
+- c. pour chaque utilisateur, `while read user sz ; do ... done < "$tmp"` compte ses fichiers.
+```sh
+sh ~/OSSE11/bin/pidfiles /var/tmp     # john.doe 2 ...
+```
+`find` descend dans toute l'arborescence. Pour ne regarder que `dir` lui-même, ajouter `-maxdepth 1` avant `-type f`.
+Version courte, sans boucle, pour vérifier :
+```sh
+find /var/tmp -type f -exec stat -c '%U' {} + | sort | uniq -c
+```
+
+**2.** Option `-s` : si `$1` vaut `-s`, on la retient (`size=1`) puis `shift` (`$2` devient `$1`). Dans la boucle, on additionne aussi les tailles : `tot=$((tot+sz))`.
+```sh
+sh ~/OSSE11/bin/pidfiles -s /var/tmp  # john.doe 2 1234
+```
+
+## Exercice 8 : Scripts shell (examen 2017)
+
+**1.** `t str` renvoie le statut 0 si `str` est un entier (avec `+` ou `-` facultatif), 1 sinon. C'est `isInt` écrit en regex de base (`\?` et `\+` au lieu de `?` et `+` avec `-r`). Même défaut : la chaîne vide est acceptée.
+
+**2.** `f x` écrit `x!` (factorielle) sur stdout, par récursion : 1 si `x <= 1`, sinon `x * f(x-1)`. L'appel récursif est dans `$( )`, donc dans un sous-processus : les variables **globales** `x` et `n` du niveau courant ne sont pas écrasées.
+
+**3.** Script `factdiv n m` (n!/m!) :
+```sh
+. "$(dirname "$0")/util.sh"          # source util.sh
+# vérifie 2 arguments, puis t "$a" et t "$b"
+echo $(( $(f "$a") / $(f "$b") ))
+```
+```sh
+sh factdiv 5 3      # 20
+sh factdiv 10 0     # 3628800
+```
+- Piège : `t` modifie les variables **globales** `n` et `m`. Si le script rangeait ses arguments dans `n` et `m`, l'appel `t "$m"` écraserait `n`. On utilise donc `a` et `b`.
+- Limite : entiers du shell sur 64 bits, donc `f` déborde au-delà de 20!.
+
+## Exercice 9 : Script shell (rattrapage 2024-2025)
+
+**1.** Script `extract.sh` :
+1. `[ -e "$d/correction" ]` : s'il existe, erreur et `exit 1`. Sinon `mkdir`.
+2. et 3. `while read u ; do ... done < "$d/etudiants.txt"` : pour chaque étudiant, `mkdir "$d/correction/$u"`, puis `mv` du rendu s'il existe (`[ -f "$d/$u.tar.gz" ]`), sinon message d'erreur avec le nom.
+4. `for f in "$d"/*.tar.gz` : chaque rendu encore présent est signalé.
+
+Piège : si aucun fichier ne correspond, `"$d"/*.tar.gz` reste la chaîne `/tmp/*.tar.gz` telle quelle. On teste donc `[ -e "$f" ]` avant d'écrire le message.
+
+**2.** Modifications pour passer le répertoire en argument (voir `extract2.sh`) :
+1. vérifier le nombre d'arguments (0 ou 1) ;
+2. remplacer `d=/tmp` par `d="${1:-/tmp}"` : l'argument s'il est donné, `/tmp` sinon ;
+3. vérifier que `$d` est un répertoire et que `$d/etudiants.txt` est lisible ;
+4. écrire **tous** les chemins à partir de `"$d"`, entre guillemets (le chemin peut contenir des espaces).
+
+Comme `extract.sh` utilise déjà une variable `d`, seules les étapes 1 à 3 changent réellement.
+Test vérifié : avec `alice.a`, `bob.b`, `carl.c` et un `intrus.tar.gz`, le script range 2 rendus, signale `bob.b` sans rendu et `intrus.tar.gz` en trop. Un second lancement refuse car `correction` existe.
+
+## Exercice 10 : Code source auto-exécutable, #!
+
+Préparation (le `hello.c` fourni ici a déjà la ligne `#!cce`) :
+```sh
+cp /pub/FISE_OSSE11/shell/hello.c .
+# ajouter "#!cce" en 1re ligne, 1re colonne
+chmod u+x hello.c
+```
+Avec `#!cce` en tête, `./hello.c 2` fait lancer par le système `cce ./hello.c 2`.
+
+**1.** Script `cce` :
+1. `sed -e 1d "$src"` retire la ligne `#!cce`, que gcc ne comprendrait pas ;
+2. `| gcc -x c -o "$exe" -` compile le C lu sur stdin ;
+3. `exe=/tmp/$$.a.out` : `$$` = PID de `cce`, donc un nom unique ;
+4. on lance `"$exe"`, puis `rm -f "$exe"`.
+
+**2.** Tests :
+```sh
+sh ~/OSSE11/bin/cce hello.c
+./hello.c
+```
+**Attention :** le chemin écrit après `#!` est utilisé tel quel, **sans le `PATH`**. `#!cce` est un chemin relatif au répertoire courant. Vérifié : depuis un répertoire sans `cce`, même avec `cce` dans le `PATH`, on obtient `cce: bad interpreter: No such file or directory`. Pour que ça marche partout : `#!/home/<login>/OSSE11/bin/cce` (vérifié).
+
+**3.** Paramètres et code de retour :
+- `shift` après avoir lu le nom du source : `"$@"` ne contient plus que les arguments du programme, transmis avec `"$exe" "$@"` ;
+- statut de gcc ≠ 0 : `exit 2` ;
+- sinon `st=$?` après l'exécution, puis `exit 0` si `st = 0`, `exit 1` sinon.
+```sh
+./hello.c 2 good ; echo "status = $?"      # good good, status = 0
+./hello.c 2 good x ; echo "status = $?"    # /tmp/N.a.out: too many args., status = 1
+```
+
+**4.**
+- a. `SILENCE` non vide (`[ -n "$SILENCE" ]`) : `2> /dev/null` sur gcc. Le `#warning` disparaît (vérifié).
+- b. `DEBUG` non vide : compilation avec `-g`, puis `gdb --args "$exe" "$@"` (`--args` transmet les arguments au programme).
+```sh
+SILENCE=1 ./hello.c 2 good
+DEBUG=1 ./hello.c 2 good
+```
+
+## Exercice 11 : Archive auto-décompressable
+
+**1.** base64 :
+```sh
+echo 'aaa' > file1
+base64 file1                    # YWFhCg==
+base64 file1 > /tmp/file1.64
+base64 -d /tmp/file1.64         # aaa
+cat /tmp/file1.64 | base64 -d   # aaa : sans fichier, base64 lit stdin
+```
+
+**2.** Début de `shzip` : option `-z` facultative (`shift` si présente), puis exactement 2 arguments, `dir-src` doit être un répertoire, l'archive ne doit pas être un répertoire. Statuts 1, 2, 3, messages sur stderr.
+
+**3.** `encodefile` écrit sur stdout le code qui recrée le fichier :
+```sh
+base64 -d > /tmp/file1 << EOF
+YWFhCg==
+EOF
+chmod u=rw,go=r /tmp/file1
+```
+C'est un **here document** : les lignes entre `<< EOF` et `EOF` sont l'entrée de `base64 -d`. Une ligne base64 fait un multiple de 4 caractères, elle ne peut donc pas valoir `EOF`.
+Le corrigé écrit `'EOF'` entre quotes : rien n'est expansé dans le contenu à la restauration. Il remet les droits d'origine avec `chmod $(stat -c '%a' fichier)`.
+
+**4.** Remplacer `/tmp` par le répertoire passé à l'archive. Dans `shzip`, on écrit `\"\$1/$rel\"` :
+- `\$1` : le `\` empêche l'expansion à la création, l'archive contient littéralement `$1` ;
+- `$rel` est expansé à la création (nom du fichier) ;
+- `\"` : l'archive contient `"$1/nom"` entre guillemets, ce qui gère les espaces (`file 3`, `new testdir`).
+
+**5.** `encodedir dir` parcourt `"$dir"/*` : `encodefile` pour un fichier régulier (`-f`), avertissement sur **stderr** pour le reste. Le bas du script appelle `encodedir` dans un groupe `{ ... } > "$archive"`. Seul stdout va dans l'archive, les avertissements restent sur le terminal.
+
+**6.** Répertoires : pour un sous-répertoire, l'archive reçoit `mkdir -p "$1/rel"`, puis `encodedir` s'appelle elle-même dessus.
+- On parcourt aussi `"$dir"/.*`, car `*` ne donne pas les fichiers cachés.
+- `.*` donne aussi `.` et `..` : on les **saute**, sinon récursion infinie.
+- Variables `local` : sans cela, l'appel récursif écraserait `dir` et `rel` de l'appelant.
+- Les liens symboliques sont testés avec `-h` **avant** `-f` et `-d` (qui suivent les liens), et ignorés.
+
+**7.** `echo '#!/bin/sh'` en première ligne de l'archive, puis `chmod u+x "$archive"`. L'archive vérifie aussi son argument (`[ -d "$1" ]`).
+
+**8.** Option `-z` : à la création `gzip -c fichier | base64` ; dans l'archive `base64 -d << 'EOF' | gunzip > "$1/nom"`.
+
+Tests vérifiés (séquence du sujet + fichier caché + lien + droits 600) :
+```sh
+sh shzip /tmp/archive.shz 123          # warning: '123/lien' is a link, ignored
+mkdir '/tmp/new testdir'
+/tmp/archive.shz '/tmp/new testdir'
+diff -r 123 '/tmp/new testdir'         # seule différence : le lien ignoré
+sh shzip -z /tmp/az.shz 123            # idem en compressé, diff identique
+```
+Limite : un nom de fichier contenant `"`, `$` ou `` ` `` casserait le code généré (ces caractères restent actifs entre guillemets doubles).

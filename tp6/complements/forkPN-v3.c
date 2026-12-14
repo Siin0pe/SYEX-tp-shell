@@ -1,5 +1,5 @@
 // usage    : forkPN-v3
-// fonction : exercice 4 Q6. Variante de forkPN.c (l'original) : sur
+// fonction : ancien TP5, exercice 4 Q6. Variante de forkPN.c (l'original) : sur
 //            <CTRL-C> (SIGINT), le père arrête de lire, envoie SIGUSR1 à
 //            ses deux fils, attend leur fin et écrit "pere:pid: terminaison".
 //            Sur SIGUSR1, chaque fils écrit "fils:pid: fin due à la
