@@ -1,3 +1,5 @@
+// tags : @open @close @dup2 @fork @waitpid @execl @signal @pause @alarm @exit %timeout-alarm %exec-dans-un-fils #course #q-completer-code
+// mots-clés : tester, timeout 60 s, FAIL: timeout, SIGCHLD ne réveille pas pause, partiel 2025 ex4
 // usage    : tester exec input.txt
 // fonction : partiel 2025, exercice 4, questions 1 à 3. Lance exec avec
 //            input.txt comme entrée standard ; si exec ne s'est pas

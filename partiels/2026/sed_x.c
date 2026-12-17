@@ -1,3 +1,5 @@
+// tags : @fopen @fread @fwrite @exit #troncature #libc #redirection
+// mots-clés : sed s/x//g file > file, fichier vidé, ordre des ouvertures, partiel 2026 ex2
 // usage    : sed_x file
 // fonction : partiel 2026, exercice 2. Simule fidèlement la commande
 //                sed -e 's/x//g' file > file

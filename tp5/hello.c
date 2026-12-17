@@ -1,3 +1,5 @@
+// tags : @write @fork @sleep @exit #orphelin #course #q-sorties-possibles
+// mots-clés : hello world, sans attendre, prompt revient avant, orphelin, TP5 ex1
 // usage    : hello
 // fonction : exercice 1 Q1. Le père crée deux fils puis écrit "hello" et
 //            se termine SANS les attendre. Le 1er fils écrit "\n" après

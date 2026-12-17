@@ -1,3 +1,5 @@
+// tags : @read @write @close @fork @waitpid @pipe @kill @signal @pause @exit %signal-attendre %fork-arbre #q-sorties-possibles #course
+// mots-clés : 1 22 333 4444, SIGUSR1, pause, imposer un ordre par signal, partiel 2026 ex3
 // usage    : 1234-signal
 // fonction : partiel 2026, exercice 3, question 5. Comme 1234-pipe.c, et
 //            en plus fils1 se met en pause après avoir créé petit-fils,

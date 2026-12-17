@@ -1,3 +1,5 @@
+// tags : @write @fork @waitpid @exit %fork-arbre #q-sorties-possibles
+// mots-clés : 1 22 333 4444, père fils1 fils2 petit-fils, sorties possibles, partiel 2026 ex3
 // usage    : 1234
 // fonction : partiel 2026, exercice 3, question 1. Arbre de processus
 //                père -> fils1 -> petit-fils

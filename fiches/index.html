@@ -108,7 +108,7 @@ footer{color:var(--mut);font-size:15px;padding:30px 0 60px;border-top:1px solid 
 
 <main>
 
-<div class="part"><div class="w"><h2>Partie 1 : le shell</h2><p>Étapes 1 à 8. TP1, TP2, TP3, TP Révisions.</p></div></div>
+<div class="part"><div class="w"><h2>Partie 1 : le shell</h2><p>Étapes 1 à 8. TP1, TP2, TP Révisions.</p></div></div>
 
 <section class="step" id="s1" data-t="Fichiers et dossiers"><div class="w">
 <div class="head"><span class="num">1</span><h2>Fichiers et dossiers</h2></div>
@@ -158,7 +158,7 @@ man 2 write
 man 3 printf
 # section 3 : fonctions libc
 ls --help</script></div>
-<p class="reuse">Réutiliser : tp1/README.md (ex 1 à 4).</p>
+<p class="reuse">Réutiliser : tp1/README.md (ex 1 à 3).</p>
 </div></section>
 
 <section class="step" id="s2" data-t="Redirections et pipes"><div class="w">
@@ -207,7 +207,7 @@ echo "Nous sommes le $(date)"
 # $( ) remplacé par la sortie</script></div>
 
 <div class="trap"><b>Piège d'examen.</b> <code>sed 's/x//g' f.txt &gt; f.txt</code> donne un fichier <b>vide</b> : le shell tronque <code>f.txt</code> avant que sed ne l'ouvre. Il faut <code>sed -i ...</code> ou passer par un fichier temporaire puis <code>mv</code>.</div>
-<p class="reuse">Réutiliser : tp1/README.md ex 3, tp4/sed_x.c.</p>
+<p class="reuse">Réutiliser : tp1/README.md ex 3 et 6, partiels/2026/sed_x.c.</p>
 </div></section>
 
 <section class="step" id="s3" data-t="Variables et guillemets"><div class="w">
@@ -345,7 +345,7 @@ tr -s ' ' < f.txt
 <p>Les shells les plus utilisés, du plus au moins fréquent.</p>
 <script type="text/x-sh">cut -d: -f7 /etc/passwd \
   | sort | uniq -c | sort -rn</script></div>
-<p class="reuse">Réutiliser : tp2/README.md (ex 1 à 3), partiels/cheatsheet_commandes.md.</p>
+<p class="reuse">Réutiliser : tp1/README.md (ex 8 à 10), partiels/cheatsheet_commandes.md.</p>
 </div></section>
 
 <section class="step" id="s5" data-t="find et tar"><div class="w">
@@ -381,7 +381,7 @@ find . -type f \
 tar tzf a.tgz
 tar xzf a.tgz
 tar xzf a.tgz -C /tmp</script></div>
-<p class="reuse">Réutiliser : tp2/README.md ex 4 à 6, revisions/README.md ex 2.</p>
+<p class="reuse">Réutiliser : tp1/README.md ex 11 à 13, revisions/README.md ex 2.</p>
 </div></section>
 
 <section class="step" id="s6" data-t="Avant-plan, arrière-plan"><div class="w">
@@ -412,7 +412,7 @@ kill -9 4242
 # SIGKILL, impossible à attraper
 kill -STOP 4242
 kill -CONT 4242</script></div>
-<p class="reuse">Réutiliser : tp1/README.md ex 5, tp5/README.md ex 3.</p>
+<p class="reuse">Réutiliser : tp1/README.md ex 7, tp4/README.md ex 1.</p>
 </div></section>
 
 <section class="step" id="s7" data-t="Écrire un script"><div class="w">
@@ -514,7 +514,7 @@ exec "$IacmpDir/iacmp" "$@"</script>
 <script type="text/x-sh">. ./util.sh
 # exécute util.sh dans CE shell :
 # ses fonctions restent définies</script></div>
-<p class="reuse">Réutiliser : tp3/ (tous les scripts commentés), revisions/my_service.sh.</p>
+<p class="reuse">Réutiliser : tp2/ (tous les scripts commentés), revisions/my_service.sh.</p>
 </div></section>
 
 <section class="step" id="s8" data-t="Corriger un script (examen)"><div class="w">
@@ -578,7 +578,7 @@ head -n 10 f | cut -d ' ' -f 2</script></div>
 <p class="reuse">Réutiliser : partiels/README.md, revisions/README.md, partiels/entrainement_shell.md.</p>
 </div></section>
 
-<div class="part"><div class="w"><h2>Partie 2 : le système en C</h2><p>Étapes 9 à 18. TP4 à TP7. Compiler toujours avec <code style="background:none;color:#fff">gcc -Wall -Wextra -o prog prog.c</code></p></div></div>
+<div class="part"><div class="w"><h2>Partie 2 : le système en C</h2><p>Étapes 9 à 18. TP3 à TP5. Compiler toujours avec <code style="background:none;color:#fff">gcc -Wall -Wextra -o prog prog.c</code></p></div></div>
 
 <section class="step" id="s9" data-t="Erreurs et arguments"><div class="w">
 <div class="head"><span class="num">9</span><h2>Erreurs et arguments</h2></div>
@@ -679,7 +679,7 @@ if (read(fd, tab, t) != t) {
 free(tab);</script></div>
 
 <div class="trap"><b>À retenir.</b> Deux <code>open</code> du même fichier = deux positions indépendantes. Un descripteur hérité par <code>fork</code> ou <code>dup</code> = <b>une seule</b> position partagée.</div>
-<p class="reuse">Réutiliser : tp4/delLastByte.c, tp4/delLastByte-v2.c, tp5/wc-par-v1.c.</p>
+<p class="reuse">Réutiliser : tp3/delLastByte.c, tp3/delLastByte-v2.c, tp5/wc-par-v1.c.</p>
 </div></section>
 
 <section class="step" id="s11" data-t="Flux libc"><div class="w">
@@ -753,7 +753,7 @@ while (fread(&c, 1, 1, f) == 1) {
 <ul><li><code>printf("a"); fork();</code> écrit « a » <b>deux fois</b> : le tampon est copié dans le fils.</li>
 <li><code>printf("a"); execl(...);</code> perd « a » : exec jette le tampon.</li>
 <li>Solution : <code>fflush(stdout)</code> avant, ou <code>write</code>.</li></ul></div>
-<p class="reuse">Réutiliser : tp4/check_parentheses2.c, tp4/delLastByte-libc.c, tp4/sed_x.c.</p>
+<p class="reuse">Réutiliser : tp3/check_parentheses2.c, tp3/delLastByte-libc.c, partiels/2026/sed_x.c.</p>
 </div></section>
 
 <section class="step" id="s12" data-t="exec"><div class="w">
@@ -795,7 +795,7 @@ return 1;</script></div>
 <script type="text/x-c">system("/bin/stty raw -echo");
 char *h = getenv("HOME");
 // NULL si la variable n'existe pas</script></div>
-<p class="reuse">Réutiliser : tp4/iacmp.c, tp4/lire3exec.c, tp4/readpasswd.c.</p>
+<p class="reuse">Réutiliser : tp3/iacmp.c, tp3/lire3exec.c, tp3/readpasswd.c.</p>
 </div></section>
 
 <section class="step" id="s13" data-t="dup et dup2"><div class="w">
@@ -836,7 +836,7 @@ close(save);</script></div>
     perror("execl");
     exit(127);
 }</script></div>
-<p class="reuse">Réutiliser : tp4/lire3a.c, tp4/lire3b.c, tp4/lire3c.c, tp5/tester.c, tp6/minishell.c.</p>
+<p class="reuse">Réutiliser : tp3/lire3a.c, tp3/lire3b.c, tp3/lire3c.c, partiels/2025/tester.c, tp5/minishell.c.</p>
 </div></section>
 
 <section class="step" id="s14" data-t="fork et wait"><div class="w">
@@ -906,7 +906,7 @@ waitpid(pid, &st, WUNTRACED);
 <li>Un fils ne peut rien écrire avant le <code>fork</code> qui le crée.</li>
 <li>Après un <code>wait</code>, tout ce que le fils a écrit est avant.</li>
 <li>Lister les contraintes, puis <b>tous</b> les ordres qui les respectent. Sans synchronisation, ils sont tous possibles.</li></ul></div>
-<p class="reuse">Réutiliser : tp5/hello.c, tp5/sleepsort.c, tp5/wc-par-v2.c, tp6/1234.c.</p>
+<p class="reuse">Réutiliser : tp5/hello.c, tp5/sleepsort.c, tp5/wc-par-v2.c, partiels/2026/1234.c.</p>
 </div></section>
 
 <section class="step" id="s15" data-t="Signaux"><div class="w">
@@ -994,7 +994,7 @@ waitpid(pid, &st, 0);
 <ul><li>Après <code>fork</code> : le fils garde les gestionnaires et les signaux ignorés.</li>
 <li>Après <code>exec</code> : les gestionnaires reviennent par défaut, mais un signal <b>ignoré reste ignoré</b>.</li>
 <li>Statut d'un processus tué : 128 + numéro du signal (130 après CTRL-C, 137 après kill -9).</li></ul></div>
-<p class="reuse">Réutiliser : tp5/mysleep.c, tp5/sigsend.c, tp5/tester.c, tp6/1234-signal.c.</p>
+<p class="reuse">Réutiliser : tp4/mysleep.c, tp4/sigsend.c, partiels/2025/tester.c, partiels/2026/1234-signal.c.</p>
 </div></section>
 
 <section class="step" id="s16" data-t="Pipes"><div class="w">
@@ -1094,7 +1094,7 @@ while (write(p[1], "x", 1) == 1)
 <tr><td>read pipe</td><td>vide, écrivain présent</td><td>vide, aucun écrivain</td><td>erreur</td></tr>
 <tr><td>write pipe</td><td>plein, lecteur présent</td><td>jamais</td><td>aucun lecteur : SIGPIPE</td></tr>
 </tbody></table></div>
-<p class="reuse">Réutiliser : tp6/wc-par-v3.c, tp6/1234-pipe.c, tp6/minishell.c, tp6/pipesize.c, tp5/tester2.c.</p>
+<p class="reuse">Réutiliser : tp5/wc-par-v3.c, partiels/2026/1234-pipe.c, tp5/minishell.c, tp4/pipesize.c, partiels/2025/tester2.c.</p>
 </div></section>
 
 <section class="step" id="s17" data-t="Threads et mutex"><div class="w">
@@ -1158,7 +1158,7 @@ if (e != 0) {
     fprintf(stderr, "%s\n", strerror(e));
     exit(1);
 }</script></div>
-<p class="reuse">Réutiliser : tp7/wc-par-v4.c, tp7/wc-par-v5.c, tp7/hello_mutex.c.</p>
+<p class="reuse">Réutiliser : tp5/wc-par-v4.c, tp5/wc-par-v5.c, tp5/hello_mutex.c.</p>
 </div></section>
 
 <section class="step" id="s18" data-t="Groupes et terminal"><div class="w">
@@ -1195,7 +1195,7 @@ kill(-getpgid(job), SIGCONT);
 waitpid(job, &st, WUNTRACED);
 tcsetpgrp(0, getpgrp());
 // le shell reprend le terminal</script></div>
-<p class="reuse">Réutiliser : tp6/minishell.c (questions 7 et 8).</p>
+<p class="reuse">Réutiliser : tp5/minishell.c (questions 7 et 8).</p>
 </div></section>
 
 </main>

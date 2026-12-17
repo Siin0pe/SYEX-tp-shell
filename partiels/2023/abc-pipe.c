@@ -1,3 +1,5 @@
+// tags : @read @write @close @fork @waitpid @pipe @exit %fork-arbre %pipe-fils-vers-pere
+// mots-clés : PID du petit-fils, transmettre un pid au père, partiel 2023 ex4
 // usage    : abc-pipe
 // fonction : partiel 2023, exercice 4, question 3. Comme abc.c, et en plus
 //            le père récupère le PID du petit-fils par un pipe.

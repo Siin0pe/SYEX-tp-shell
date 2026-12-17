@@ -1,3 +1,5 @@
+// tags : @open @read @write @lseek @fork @wait @pipe @fstat @exit %decoupage-n %pipe-fils-vers-pere %fork-n-fils
+// mots-clés : tp-wc-parallele, N fils, compter les lignes, partiel 2022 ex5
 // usage    : wc_parallele_n file
 // fonction : partiel 2022, exercice 5, question 2. tp-wc-parallele.c
 //            généralisé à N fils (ici N = 3) : le fichier est découpé en

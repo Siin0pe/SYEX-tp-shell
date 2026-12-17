@@ -1,3 +1,5 @@
+// tags : @open @read @close @dup2 @fork @waitpid @execl @pipe @kill @signal @alarm @exit %timeout-alarm %pipe-fils-vers-pere %exec-dans-un-fils %dup2-redirection
+// mots-clés : tester, récupérer la sortie dans le père, échec de execl, partiel 2025 ex4
 // usage    : tester2 exec input.txt
 // fonction : partiel 2025, exercice 4, questions 4 à 6. Comme tester.c,
 //            mais :

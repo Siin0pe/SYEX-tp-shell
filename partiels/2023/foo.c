@@ -1,3 +1,5 @@
+// tags : @open @read @write @close @dup2 @fork @wait @pipe @exit #q-expliquer-programme #tampon-libc #position-partagee
+// mots-clés : programme foo, somme des tailles, scanf, un fils par fichier, bug, partiel 2023 ex5
 // Programme foo de la figure 2 du partiel 2023, recopié tel quel
 // (seuls ces commentaires sont ajoutés) pour pouvoir le tester.
 // Voir foo2.c pour la version corrigée.

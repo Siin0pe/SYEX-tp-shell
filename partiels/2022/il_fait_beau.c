@@ -1,3 +1,5 @@
+// tags : @read @write @close @fork @wait @pipe @exit %jeton-pipe #q-sorties-possibles #course
+// mots-clés : imposer l'ordre, trois fils, il fait beau, synchroniser, partiel 2022 ex4
 // usage    : il_fait_beau
 // fonction : partiel 2022, exercice 4. Le père crée 3 fils :
 //              fils 1 écrit "beau", fils 2 "il", fils 3 "fait".

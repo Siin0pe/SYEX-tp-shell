@@ -1,3 +1,5 @@
+// tags : @write @fork @wait @sleep @exit %fork-n-fils #orphelin
+// mots-clés : hello world, attendre ses fils avant le prompt, TP5 ex1
 // usage    : hello-wait
 // fonction : exercice 1 Q2. Comme hello.c, mais le père attend la fin de
 //            ses deux fils avant de se terminer : "hello world\n" est

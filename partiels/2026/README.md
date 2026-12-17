@@ -101,6 +101,8 @@ d/2.txt
 
 ## Exercice 2 : `sed -e 's/x//g' file.txt > file.txt`
 
+> Tags : @fopen @fread @fwrite #libc #troncature #redirection #q-completer-code : sed s/x//g file > file, fichier vidé, ordre des ouvertures
+
 ### 2.1 Flux noyau ou libc ?
 **Flux libc** : l'ébauche manipule des `FILE*` (`apply_sed(FILE* input, FILE* output)`, `FILE* open_input(...)`). On utilise donc `fopen`, `fread`, `fwrite` et `fclose`.
 
@@ -162,6 +164,8 @@ Vérifié : `printf 'xaxbx\nyx\n' > file.txt ; ./sed_x file.txt` donne un fichie
 ---
 
 ## Exercice 3 : programme 1234
+
+> Tags : @fork @waitpid @pipe @kill @pause @signal %fork-arbre %jeton-pipe %signal-attendre #q-sorties-possibles #course : 1234, sorties possibles, imposer un ordre par pipe puis par signal
 
 ### 3.1 Code
 Voir `1234.c`. L'essentiel :

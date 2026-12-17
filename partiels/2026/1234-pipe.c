@@ -1,3 +1,5 @@
+// tags : @read @write @close @fork @waitpid @pipe @exit %jeton-pipe %fork-arbre #q-sorties-possibles
+// mots-clés : 1 22 333 4444, imposer un ordre par pipe, partiel 2026 ex3
 // usage    : 1234-pipe
 // fonction : partiel 2026, exercice 3, question 3. Comme 1234.c, mais
 //            petit-fils attend de lire "x" dans un pipe avant d'écrire,

@@ -1,3 +1,5 @@
+// tags : @open @read @write @close @lseek @dup2 @fork @wait @pipe @_exit @exit #q-ou-fermer %taille-fichier %pipe-fils-vers-pere #tampon-libc
+// mots-clés : foo corrigé, _exit, taille avec lseek, où fermer pipefd, partiel 2023 ex5
 // usage    : foo2 [file]
 // fonction : partiel 2023, exercice 5, version corrigée de foo.c.
 //            Lit des noms de fichiers (séparés par des blancs) sur

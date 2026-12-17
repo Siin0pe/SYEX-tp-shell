@@ -1,3 +1,5 @@
+// tags : @write @fork @waitpid @exit %fork-arbre #q-sorties-possibles
+// mots-clés : père fils petit-fils, aaa bbb ccc, sorties possibles, 6 permutations, partiel 2023 ex4
 // usage    : abc
 // fonction : partiel 2023, exercice 4, question 1. Arbre de processus
 //                père -> fils -> petit-fils

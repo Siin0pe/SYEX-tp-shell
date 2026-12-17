@@ -1,3 +1,5 @@
+// tags : @read @write @close @fork @waitpid @pipe @exit %pipe-cmd1-cmd2 #sigpipe #close-oublie #q-ne-s-arrete-pas #q-completer-code
+// mots-clés : cat | while read line, q pour quitter, left_child right_child, nombre de processus, partiel 2024 ex4
 // usage    : cat_while
 // fonction : partiel 2024, exercice 4. Équivalent C de
 //              cat | while read line ; do

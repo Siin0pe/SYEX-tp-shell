@@ -1,5 +1,7 @@
+// tags : @open @read @close @lseek @fork @wait @exit %decoupage-n %code-retour
+// mots-clés : wc -l parallèle, résultat par code de retour, WEXITSTATUS, limite 255, TP5 ex3
 // usage    : wc-par-v2 f
-// fonction : exercice 5 Q4. Comme wc-par-v1, mais chaque fils se termine
+// fonction : exercice 3 Q4. Comme wc-par-v1, mais chaque fils se termine
 //            avec comme code de retour son nombre de '\n'. Le père
 //            récupère ces codes avec wait + WEXITSTATUS et affiche la somme.
 //            ATTENTION : faux dès qu'un fils compte plus de 255 lignes

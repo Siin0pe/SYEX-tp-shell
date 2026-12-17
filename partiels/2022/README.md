@@ -99,6 +99,8 @@ Les tests portent sur le nombre d'arguments, sur `n` (entier, sinon `[ -lt ]` pl
 
 ## Exercice 4 : fork (5 points)
 
+> Tags : @fork @pipe @read @write @wait %jeton-pipe #course #q-sorties-possibles : imposer l'ordre de trois fils, il fait beau
+
 Le père crée trois fils, dans l'ordre : fils 1 écrit `beau`, fils 2 `il`, fils 3 `fait`. La sortie doit **toujours** être `il fait beau`.
 
 Les trois fils s'exécutent en **concurrence** : sans synchronisation, n'importe quel ordre peut sortir. Un `wait` dans le père ne suffit pas, car les fils sont déjà lancés et écrivent dès qu'ils le peuvent. Des `sleep` rendraient le bon ordre très probable, mais pas certain.
@@ -117,6 +119,8 @@ Chaque processus ferme les bouts dont il n'a pas besoin. Si un fils mourait sans
 ---
 
 ## Exercice 5 : `tp-wc-parallele.c` (5 points)
+
+> Tags : @fork @pipe @lseek @stat @wait %decoupage-n %pipe-fils-vers-pere #q-expliquer-programme : tp-wc-parallele, compter les lignes, N fils, access R_OK
 
 ### 1. Comportement
 Le programme **compte les lignes** (caractères `'\n'`) d'un fichier, comme `wc -l`, en coupant le travail en **deux moitiés traitées en parallèle** par deux fils.

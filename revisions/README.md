@@ -1,7 +1,7 @@
 # TP Révisions : shell (corrigé)
 
-Sujet : `../sujets/tpr-suj.txt`. Quatre exercices d'examen sur le shell.
-Le sujet conseille aussi de refaire l'exercice 9 du TP3 : voir `../tp3/README.md` et `../tp3/extract.sh`.
+Sujet : `../sujets/tpr-suj.txt` (sujet « TP Révisions » de l'UE OSSE11, hors des 5 TP ISE). Quatre exercices d'examen sur le shell.
+Le sujet conseille aussi de refaire l'exercice 9 du TP « scripts » : c'est l'exercice 9 du TP2 ici, voir `../tp2/README.md` et `../tp2/extract.sh`.
 
 | Exercice | Origine | Fichier(s) |
 |---|---|---|

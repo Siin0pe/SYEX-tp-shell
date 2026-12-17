@@ -1,3 +1,5 @@
+// tags : @fork @wait @sleep @exit %fork-n-fils
+// mots-clés : trier en dormant, un fils par entier, ordre croissant, TP5 ex2
 // usage    : sleepsort n1 n2 ... nk
 // fonction : écrit les entiers positifs ni dans l'ordre croissant. Un fils
 //            par entier : le fils i dort ni secondes puis écrit ni. Le

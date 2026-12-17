@@ -98,6 +98,8 @@ done
 
 ## Exercice 4 : programme abc
 
+> Tags : @fork @waitpid @pipe @write %fork-arbre #q-sorties-possibles : abc, père fils petit-fils, 6 permutations, PID du petit-fils par un pipe
+
 ### 4.1 Code (`abc.c`)
 ```c
 pid_t f = fork();
@@ -131,6 +133,8 @@ En pratique, le père continue souvent de s'exécuter juste après le `fork`. Su
 ---
 
 ## Exercice 5 : programme foo
+
+> Tags : @fork @pipe @dup2 @wait @lseek @fstat #q-expliquer-programme #q-ou-fermer %taille-fichier #tampon-libc : foo, somme des tailles, inefficace, où fermer pipefd, ls -R | foo
 
 ### 5.1 Ce que fait `foo`
 1. **Arguments** (l. 25-33) : au plus un argument. Si un fichier est donné, il est ouvert et `dup2(fd_in, 0)` le met à la place de l'**entrée standard**. Sinon, foo lit l'entrée standard héritée.
